@@ -155,7 +155,7 @@ function App() {
     {mobileNav && <button className="mobile-overlay" aria-label="Close workspace menu" onClick={() => setMobileNav(false)} />}
     <aside id="workspace-sidebar" className={'sidebar' + (mobileNav ? ' shown' : '')}>
       <a className="brand" href={reportLink} onClick={() => setMobileNav(false)} aria-label="Verity workspace">
-        <span className="brand-mark"><FlaskConical size={21} strokeWidth={1.8} /></span><span><strong>Verity</strong><small>STUDENT RESEARCH PROJECT</small></span>
+        <span className="brand-mark"><FlaskConical size={21} strokeWidth={1.8} /></span><span><strong>Verity</strong><small>CLAIM RESEARCH ASSISTANT</small></span>
       </a>
       <div className="sidebar-content">
         <button className="button primary new-button" onClick={() => navigate('#new')}><Plus size={19} /> New investigation</button>

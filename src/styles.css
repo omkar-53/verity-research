@@ -493,7 +493,7 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
 @media (min-width: 741px) {
   .report-hero h1 { width: calc(100% - 106px); }
 }
-/* Simple styling for a student research project. */
+/* Simple styling for a focused research tool. */
 :root {
   font-family: Arial, Helvetica, sans-serif;
   color: #202124;

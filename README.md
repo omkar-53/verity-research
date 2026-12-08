@@ -1,6 +1,6 @@
 # Verity
 
-Verity is a student-built research assistant for exploring a claim with scholarly papers. It finds publications, looks for accessible text, and uses AI to connect quoted passages to the question. Each report links back to its sources so the reader can check the evidence.
+Verity is a claim research assistant for exploring a question with scholarly papers. It finds publications, looks for accessible text, and uses AI to connect quoted passages to the question. Each report links back to its sources so the reader can check the evidence.
 
 [Open the live demo](https://verity-research-us.onrender.com/) · [How the hosted demo was checked](docs/hosted-verification-2026-12-08.md)
 
@@ -12,7 +12,7 @@ Verity is a student-built research assistant for exploring a claim with scholarl
 4. Search the collected text with embeddings and regular text search. AI helps rank and review passages.
 5. Get a report with quotes, source links, evidence labels, and notes about gaps in the available research.
 
-The app stores reports in PostgreSQL. Gemini handles planning and evidence review in the hosted demo; API keys stay on the server. Verity is a class and portfolio project, so its results are a starting point for reading—not a substitute for checking the papers yourself.
+The app stores reports in PostgreSQL. Gemini handles planning and evidence review in the hosted demo; API keys stay on the server. Its results are a starting point for reading—not a substitute for checking the papers yourself.
 
 ## Run it locally
 
