@@ -3,39 +3,99 @@ import he from 'he';
 import { aiClient } from './ai.mjs';
 import { arxivIdFromLink, discover } from './search.mjs';
 
-async function fullText(source) {
+async function boundedFetch(url, options = {}, maxBytes = 4_000_000) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(12_000), redirect: 'follow' });
+  if (!response.ok || !response.body) return null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.length;
+    if (size > maxBytes) return null;
+    chunks.push(Buffer.from(chunk));
+  }
+  return { response, bytes: Buffer.concat(chunks) };
+}
+
+async function europePmcId(source) {
+  if (/^PMC\d+$/.test(source.pmcid || '')) return source.pmcid;
+  if (!source.doi) return null;
+  const url = new URL('https://www.ebi.ac.uk/europepmc/webservices/rest/search');
+  url.search = new URLSearchParams({ query: 'DOI:"' + source.doi + '" AND OPEN_ACCESS:Y', format: 'json', pageSize: '1', resultType: 'core' });
+  const result = await boundedFetch(url);
+  if (!result) return null;
+  const data = JSON.parse(result.bytes.toString());
+  return data.resultList?.result?.[0]?.pmcid || null;
+}
+
+async function europePmcFullText(pmc) {
+  if (!pmc) return [];
+  const url = 'https://www.ebi.ac.uk/europepmc/webservices/rest/' + encodeURIComponent(pmc) + '/fullTextXML';
+  const result = await boundedFetch(url);
+  if (!result) return [];
+  const xml = result.bytes.toString().split(/<(?:ref-list|bibliography)\b/i)[0];
+  return [...xml.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
+    .slice(0, 140).map((match, index) => ({
+      location: 'Europe PMC · paragraph ' + (index + 1),
+      text: he.decode(match[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(),
+    })).filter((passage) => passage.text.length >= 70);
+}
+
+async function unpaywallPdf(source, env) {
+  if (!source.doi || !env.UNPAYWALL_EMAIL?.trim()) return null;
+  const url = new URL('https://api.unpaywall.org/v2/' + encodeURIComponent(source.doi));
+  url.searchParams.set('email', env.UNPAYWALL_EMAIL.trim());
+  const result = await boundedFetch(url, {}, 1_000_000);
+  if (!result) return null;
+  const data = JSON.parse(result.bytes.toString());
+  const locations = [data.best_oa_location, ...(data.oa_locations || [])].filter(Boolean);
+  return locations.map((location) => location.url_for_pdf).find((value) => /^https?:\/\//i.test(value)) || null;
+}
+
+async function pdfPassages(url) {
+  const result = await boundedFetch(url, { headers: { Accept: 'application/pdf' } }, 20_000_000);
+  if (!result || !(result.response.headers.get('content-type') || '').toLowerCase().includes('pdf') && !/\.pdf(?:$|[?#])/i.test(url)) return [];
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(result.bytes), useSystemFonts: true }).promise;
+  const passages = [];
+  for (let pageNo = 1; pageNo <= Math.min(doc.numPages, 100); pageNo++) {
+    const page = await doc.getPage(pageNo);
+    const content = await page.getTextContent();
+    const text = content.items.map((item) => item.str || '').join(' ').replace(/\s+/g, ' ').trim();
+    if (text.length >= 70) passages.push({ location: 'Open access PDF · page ' + pageNo, text });
+  }
+  return passages;
+}
+
+async function fullText(source, env) {
   const arxiv =
     (source.doi || '').match(/^10\.48550\/arxiv\.(\d{4}\.\d{4,5})$/i)?.[1] ||
     source.arxivId ||
     arxivIdFromLink(source.url);
   const pmc = /^PMC\d+$/.test(source.pmcid) && source.pmcid;
-  if (!arxiv && !pmc) return [];
-  const url = pmc
-    ? 'https://www.ebi.ac.uk/europepmc/webservices/rest/' + pmc + '/fullTextXML'
-    : 'https://arxiv.org/html/' + arxiv;
-  const response = await fetch(url, { signal: AbortSignal.timeout(8500), redirect: 'error' });
-  if (!response.ok) return [];
-  const bytes = [];
-  let size = 0;
-  for await (const part of response.body) {
-    size += part.length;
-    if (size > 4_000_000) return [];
-    bytes.push(Buffer.from(part));
+  if (pmc || source.doi) {
+    try {
+      const id = await europePmcId(source);
+      const passages = await europePmcFullText(id);
+      if (passages.length) return passages;
+    } catch { /* Continue to other open access locations. */ }
   }
-  const xml = Buffer.concat(bytes)
-    .toString()
-    .split(/<(?:ref-list|bibliography)\b/i)[0];
-  const matches = [...xml.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)];
-  return matches
-    .slice(0, 90)
-    .map((m, i) => ({
-      location: 'Paragraph ' + (i + 1) + ' · ' + url,
-      text: he
-        .decode(m[1].replace(/<[^>]+>/g, ' '))
-        .replace(/\s+/g, ' ')
-        .trim(),
-    }))
-    .filter((p) => p.text.length >= 70);
+  if (arxiv) {
+    try {
+      const response = await boundedFetch('https://arxiv.org/html/' + arxiv);
+      if (response) {
+        const xml = response.bytes.toString().split(/<(?:ref-list|bibliography)\b/i)[0];
+        const passages = [...xml.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)].slice(0, 100)
+          .map((match, index) => ({ location: 'arXiv · paragraph ' + (index + 1), text: he.decode(match[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim() }))
+          .filter((passage) => passage.text.length >= 70);
+        if (passages.length) return passages;
+      }
+    } catch { /* Try listed open access PDFs. */ }
+  }
+  const pdfUrl = source.oaPdfUrl || await unpaywallPdf(source, env);
+  if (pdfUrl) {
+    try { return await pdfPassages(pdfUrl); } catch { /* Keep the abstract when PDF parsing fails. */ }
+  }
+  return [];
 }
 
 export function chunksFor(passages) {
@@ -74,6 +134,7 @@ export function citationText(passage, finding, quote, claim) {
 
 export async function verifiedFindings(ai, plan, ranked) {
   const evidence = [];
+  const acceptedPerSource = new Map();
   let proposed = 0;
   async function reviewBatch(batch) {
     const result = await ai.analyze({
@@ -119,6 +180,8 @@ export async function verifiedFindings(ai, plan, ranked) {
       const f = candidates[k];
       if (!f) continue;
       const p = batch[f.chunk];
+      const sourceCount = acceptedPerSource.get(p.source_id) || 0;
+      if (p.access === 'abstract' && sourceCount >= 1) continue;
       const direct = !accepted.includes(k);
       const finding = direct ? f.quote : f.finding;
       const id = createHash('sha256')
@@ -140,6 +203,7 @@ export async function verifiedFindings(ai, plan, ranked) {
         reviewed: false,
         aiVerified: true,
       });
+      acceptedPerSource.set(p.source_id, sourceCount + 1);
     }
   }
   for (let i = 0; i < ranked.length; i += 5)
@@ -153,6 +217,27 @@ export async function verifiedFindings(ai, plan, ranked) {
   return { evidence, proposed };
 }
 
+function diversifyBySource(passages, limit, perSourceLimit = 2) {
+  const groups = new Map();
+  for (const passage of passages) {
+    const group = groups.get(passage.source_id) || [];
+    if (group.length < perSourceLimit) group.push(passage);
+    groups.set(passage.source_id, group);
+  }
+  const result = [];
+  while (result.length < limit) {
+    let added = false;
+    for (const group of groups.values()) {
+      if (group.length && result.length < limit) {
+        result.push(group.shift());
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return result;
+}
+
 export async function rankChunks(db, jobId, archive, queryVectors, queries, limit = 10) {
   const scores = new Map();
   for (const [i, query] of queries.entries()) {
@@ -164,36 +249,24 @@ export async function rankChunks(db, jobId, archive, queryVectors, queries, limi
     );
     for (const row of result.rows) scores.set(row.id, (scores.get(row.id) || 0) + Number(row.score));
   }
-  const perSource = new Map();
-  return [...scores]
+  const sorted = [...scores]
     .sort((a, b) => b[1] - a[1])
-    .map(([id]) => archive[id - 1])
-    .filter((p) => {
-      const n = perSource.get(p.source_id) || 0;
-      perSource.set(p.source_id, n + 1);
-      return n < 3;
-    })
-    .slice(0, limit);
+    .map(([id]) => archive[id - 1]);
+  return diversifyBySource(sorted, limit, 2);
 }
 
 export function rankTextChunks(archive, queries, limit = 14) {
   const terms = [...new Set(queries.join(' ').toLowerCase().match(/[a-z]{4,}/g) || [])]
     .filter((word) => !['does', 'what', 'with', 'from', 'than', 'this', 'that', 'were', 'have', 'compared'].includes(word));
-  const perSource = new Map();
-  return [...archive]
+  const sorted = [...archive]
     .map((passage) => {
       const content = passage.content.toLowerCase();
       const title = passage.title.toLowerCase();
       return { passage, score: terms.reduce((score, word) => score + (content.includes(word) ? 1 : 0) + (title.includes(word) ? 0.35 : 0), 0) };
     })
     .sort((a, b) => b.score - a.score || a.passage.id - b.passage.id)
-    .map(({ passage }) => passage)
-    .filter((passage) => {
-      const seen = perSource.get(passage.source_id) || 0;
-      perSource.set(passage.source_id, seen + 1);
-      return seen < 3;
-    })
-    .slice(0, limit);
+    .map(({ passage }) => passage);
+  return diversifyBySource(sorted, limit, 2);
 }
 
 export async function rerankChunks(ai, plan, candidates, warnings) {
@@ -220,10 +293,12 @@ export async function rerankChunks(ai, plan, candidates, warnings) {
 async function collectDocuments(plan, uploads, env) {
   const warnings = uploads.flatMap((u) => (u.warning ? [u.warning] : []));
   let sources = [];
+  let discovery = { providerCounts: {}, recordsReturned: 0, uniqueSources: 0 };
   if (plan.searchOnline) {
     try {
       const result = await discover(plan.query, env);
       sources = result.sources;
+      discovery = result.discovery || discovery;
       warnings.push(...result.warnings);
     } catch (e) {
       if (!uploads.length) throw e;
@@ -237,13 +312,12 @@ async function collectDocuments(plan, uploads, env) {
     sources.push(upload.source);
     material.set(upload.source.id, upload.passages);
   }
-  await Promise.all(
-    sources
-      .filter((s) => !material.has(s.id))
-      .map(async (s) => {
+  const pendingSources = sources.filter((s) => !material.has(s.id));
+  for (let i = 0; i < pendingSources.length; i += 4) await Promise.all(
+    pendingSources.slice(i, i + 4).map(async (s) => {
         let paragraphs = [];
         try {
-          paragraphs = await fullText(s);
+          paragraphs = await fullText(s, env);
         } catch {
           /* The indexed abstract can still be used. */
         }
@@ -254,7 +328,7 @@ async function collectDocuments(plan, uploads, env) {
         ]);
       }),
   );
-  return { sources, warnings, passages: [...material] };
+  return { sources, warnings, passages: [...material], discovery };
 }
 
 export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiClient(env) }) {
@@ -269,8 +343,21 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       jobId,
       documents,
     ]);
-  const { sources, warnings } = documents;
+  const { sources, warnings, discovery = {} } = documents;
   const material = new Map(documents.passages);
+  const textCoverage = { fullTextSources: 0, abstractSources: 0, metadataOnlySources: 0, fullTextPassages: 0, abstractPassages: 0 };
+  for (const source of sources) {
+    const passages = material.get(source.id) || [];
+    if (passages.some((passage) => passage.location !== 'Indexed abstract')) {
+      textCoverage.fullTextSources++;
+      textCoverage.fullTextPassages += passages.filter((passage) => passage.location !== 'Indexed abstract').length;
+    }
+    if (source.abstract) {
+      textCoverage.abstractSources++;
+      textCoverage.abstractPassages += passages.filter((passage) => passage.location === 'Indexed abstract').length;
+    }
+    if (!passages.length) textCoverage.metadataOnlySources++;
+  }
   await stage('reading', 'Extracting and indexing source passages');
   const rows = sources.flatMap((s) =>
     chunksFor(material.get(s.id) || []).map((p) => ({ ...p, source: s })),
@@ -291,6 +378,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     title: p.source.title,
     location: p.location,
     content: p.text,
+    access: p.source.access,
   }));
   let candidates = [];
   if (archive.length) {
@@ -369,6 +457,14 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       provider: ai.provider,
       embeddingModel: ai.embeddingModel,
       indexed: archive.length,
+      discoveredSources: sources.length,
+      recordsReturned: discovery.recordsReturned ?? sources.length,
+      uniqueSourcesAfterDeduplication: discovery.uniqueSources ?? sources.length,
+      providerCounts: discovery.providerCounts ?? {},
+      abstractsEnriched: discovery.abstractsEnriched ?? 0,
+      ...textCoverage,
+      passagesBeforeCap: rows.length,
+      passagesAfterCap: selected.length,
       candidates: candidates.length,
       ranking,
       retrieved: ranked.map((p) => p.id),

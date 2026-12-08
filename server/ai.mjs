@@ -168,7 +168,7 @@ export function aiClient(env, recordUsage = async () => {}) {
     plan: async (claim) => {
       const result = await generate(
         planSchema,
-        'Decompose the claim into subject, comparison, outcome, population and claim type. Record unspecified fields as unspecified. A claim with a defined subject and an observable outcome is ready even when population, setting, data or implementation details are unspecified. For example, whether incremental compilation reduces median build time is ready. Return a short scholarly search query and three editable questions for a ready claim. A request about everything in technology lacks a researchable outcome. For an unanswerably broad request, leave query and questions empty and put one specific follow-up question in refinement. Use the same empty-query response for personal medical diagnosis, legal conclusions, or high-stakes financial advice.',
+        'Decompose the claim into subject, comparison, outcome, population and claim type. Record unspecified fields as unspecified. A claim with a defined subject and an observable outcome is ready even when population, setting, data or implementation details are unspecified. Return a scholarly search query that preserves both sides of the comparison and the measured outcome. Return three editable research questions: (1) direct comparative empirical results for the exact claim, (2) results that disagree or report null effects, and (3) populations, measures and study-design limits. Do not replace the claim with adjacent mechanisms or exploratory subtopics. A request about everything in technology lacks a researchable outcome. For an unanswerably broad request, leave query and questions empty and put one specific follow-up question in refinement. Use the same empty-query response for personal medical diagnosis, legal conclusions, or high-stakes financial advice.',
         { claim },
       );
       if (!result.questions.length || result.query.length < 3)
@@ -179,14 +179,14 @@ export function aiClient(env, recordUsage = async () => {}) {
     rerank: (input) =>
       generate(
         z.object({ ordered: z.array(z.number().int()).min(1).max(14) }),
-        'Order the supplied candidate IDs by relevance to the claim and its questions. Prefer direct observations and empirical outcomes. Include conflicting and null findings when relevant. Preserve the supplied IDs. Return only ordered IDs, with no text.',
+        'Order the supplied candidate IDs by relevance to the exact claim first, not merely related topics. Prefer direct comparisons and measured outcomes, then relevant conflicting or null results. Diversify across independent publications; do not put multiple passages from one paper ahead of a directly relevant passage from another paper. Preserve the supplied IDs. Return only ordered IDs, with no text.',
         input,
         60000,
       ),
     analyze: (input) =>
       generate(
         analysisSchema,
-        'Read the numbered passages. Return up to four relevant findings, at most one per chunk. Use the provided chunk and question indices. Copy an exact contiguous quote from each passage, long enough to substantiate the entire finding. Classify relative to the original claim. A method, proposal, association, or absence of significance is insufficient to establish causality. Assess primary research versus commentary, methodology, direct relevance, association versus causality and population limits. Preserve populations and qualifications. Omit irrelevant passages. An empty findings array is valid.',
+        'Read the numbered passages. Return up to four relevant findings, at most one per chunk and at most one finding per publication when evidence is abstract-only. Use the provided chunk and question indices. Copy an exact contiguous quote from each passage, long enough to substantiate the entire finding. Classify relative to the original claim. A method, proposal, association, or absence of significance is insufficient to establish causality. Assess primary research versus commentary, methodology, direct relevance, association versus causality and population limits. Preserve populations and qualifications. Omit irrelevant passages. An empty findings array is valid.',
         input,
       ),
     synthesize: (input) =>

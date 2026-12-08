@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import he from 'he';
 
 const openAlexFields = [
-  'id', 'ids', 'doi', 'title', 'publication_year', 'authorships', 'primary_location',
+  'id', 'ids', 'doi', 'title', 'publication_year', 'authorships', 'primary_location', 'best_oa_location', 'locations', 'open_access',
   'abstract_inverted_index', 'type',
 ].join(',');
 const scholarProvider = 'Google Scholar';
@@ -65,7 +65,11 @@ async function openAlexWorks(params, env) {
     venue: work.primary_location?.source?.display_name,
     type: work.type,
     doi: normalizeDoi(work.doi),
-    url: validLink(work.primary_location?.landing_page_url) ?? validLink(work.doi) ?? validLink(work.id),
+    url: validLink(work.best_oa_location?.landing_page_url) ?? validLink(work.best_oa_location?.pdf_url)
+      ?? validLink(work.oa_url) ?? validLink(work.primary_location?.landing_page_url) ?? validLink(work.doi) ?? validLink(work.id),
+    oaUrl: validLink(work.best_oa_location?.landing_page_url) ?? validLink(work.oa_url),
+    oaPdfUrl: validLink(work.best_oa_location?.pdf_url)
+      ?? validLink(work.locations?.find((location) => location.is_oa && location.pdf_url)?.pdf_url),
     abstract: abstractFromIndex(work.abstract_inverted_index),
     provider: 'OpenAlex',
   }));
@@ -175,6 +179,8 @@ export function mergeSources(groups) {
         duplicate.venue ||= work.venue;
         duplicate.pmcid ||= work.pmcid;
         duplicate.arxivId ||= work.arxivId;
+        duplicate.oaUrl ||= work.oaUrl;
+        duplicate.oaPdfUrl ||= work.oaPdfUrl;
         if (!duplicate.authors?.length) duplicate.authors = work.authors;
         duplicate.year ??= work.year;
         if (!duplicate.discoveredBy.includes(work.provider)) duplicate.discoveredBy.push(work.provider);
@@ -211,19 +217,25 @@ export async function discover(query, env, providers = searchProviders) {
     ? [searches[index][0] + ' was unavailable.' + (searches[index][0] === scholarProvider ? '' : ' ' + String(result.reason?.message || 'Request failed.').slice(0, 120))] : []);
   const groups = results.map((result) => result.status === 'fulfilled' ? result.value : []);
   const sources = mergeSources(groups);
+  const discovery = {
+    providerCounts: Object.fromEntries(searches.map(([name], index) => [name, groups[index].length])),
+    recordsReturned: groups.reduce((sum, group) => sum + group.length, 0),
+    uniqueSources: sources.length,
+  };
   const dois = [...new Set(sources.filter((source) =>
     source.access === 'metadata' && source.doi && source.discoveredBy.includes(scholarProvider),
   ).map((source) => source.doi))];
-  if (!dois.length) return { sources, warnings };
+  if (!dois.length) return { sources, warnings, discovery };
 
   try {
     const works = await providers.lookupOpenAlexDois(dois, env);
     // Add only exact DOI matches and retain the position of each Scholar result.
     const allowedDois = new Set(dois);
-    return { sources: mergeSources([...groups, works.filter((work) => allowedDois.has(work.doi))]), warnings };
+    const enriched = mergeSources([...groups, works.filter((work) => allowedDois.has(work.doi))]);
+    return { sources: enriched, warnings, discovery: { ...discovery, uniqueSources: enriched.length, abstractsEnriched: works.length } };
   } catch {
     warnings.push('OpenAlex could not look up abstracts for some Google Scholar records.');
-    return { sources, warnings };
+    return { sources, warnings, discovery: { ...discovery, abstractsEnriched: 0 } };
   }
 }
 

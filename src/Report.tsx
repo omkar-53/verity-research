@@ -38,6 +38,7 @@ export function Report({ session, onReview }: {
     contradicts: session.evidence.filter((item) => item.stance === 'contradicts').length,
     inconclusive: session.evidence.filter((item) => item.stance === 'inconclusive').length,
   };
+  const independentEvidenceSources = new Set(session.evidence.map((item) => item.sourceId)).size;
 
   function jump(section: string) {
     setCurrentSection(section);
@@ -72,10 +73,11 @@ export function Report({ session, onReview }: {
             <div className="evidence-top"><StancePill stance={item.stance} /><ArrowUpRight size={17} className="evidence-arrow" /></div>
             <h3>{item.title}</h3>
             {item.finding !== item.title && <p>{item.finding}</p>}
-            <span className="evidence-meta"><FileText size={15} />{source ? sourceMeta(source) : item.passage.location}{!item.reviewed && <span className="review-mark">{item.aiVerified ? 'AI citation checked' : 'Awaiting review'}</span>}</span>
+            <span className="evidence-meta"><FileText size={15} />{source ? sourceMeta(source) + ' · ' + accessLabels[source.access] : item.passage.location}{!item.reviewed && <span className="review-mark">{item.aiVerified ? 'AI citation checked' : 'Awaiting review'}</span>}</span>
           </button>;
         })}
       </div>
+      {session.evidence.length > 0 && independentEvidenceSources < 2 && <p className="coverage-note"><ShieldCheck size={18} /><span>Findings currently come from one publication. Treat this as a single study’s result, not independent confirmation.</span></p>}
       {counts[filter] === 0 && <div className="empty-state"><Layers3 size={24} /><h3>No {filter === 'all' ? 'verified findings' : stanceLabels[filter].toLowerCase() + ' findings'}</h3><p>{counts.all ? 'Choose another filter to explore related findings.' : session.analysis?.indexed ? `${session.analysis.indexed} passages were retrieved, but none passed citation review.` : 'This investigation did not retrieve usable source passages.'}</p></div>}
     </section>
   );
@@ -147,7 +149,7 @@ export function Report({ session, onReview }: {
           <section id="details" className="report-section" aria-labelledby="details-heading">
             <div className="section-heading"><div><h2 id="details-heading">Research details</h2><p>Search terms, scope, and source coverage.</p></div></div>
             <div className="surface details-card">
-              {session.analysis && <div><h3>AI analysis</h3><p>{session.analysis.provider} · {session.analysis.model} · {session.analysis.embeddingModel} embeddings</p><p>{session.analysis.indexed} chunks indexed · {session.analysis.retrieved.length} retrieved · {session.analysis.verified} findings passed citation review · {Math.round(session.analysis.elapsedMs/1000)} seconds</p>
+              {session.analysis && <div><h3>Research pipeline</h3><p>{session.analysis.provider} · {session.analysis.model} · {session.analysis.embeddingModel} embeddings</p><p>{session.analysis.recordsReturned ?? session.sources.length} records returned across providers; {session.analysis.uniqueSourcesAfterDeduplication ?? session.sources.length} unique sources after deduplication. {Object.entries(session.analysis.providerCounts ?? {}).map(([provider, count]) => `${provider}: ${count}`).join(' · ')}</p><p>{session.analysis.fullTextSources ?? 0} sources with full text · {session.analysis.abstractSources ?? 0} with abstracts · {session.analysis.metadataOnlySources ?? 0} metadata only.</p><p>{session.analysis.fullTextPassages ?? 0} full-text paragraphs and {session.analysis.abstractPassages ?? 0} abstracts yielded {session.analysis.passagesBeforeCap ?? session.analysis.indexed} passages; {session.analysis.indexed} indexed, {session.analysis.candidates ?? 0} ranked, {session.analysis.retrieved.length} reviewed, {session.analysis.verified} findings citation checked.</p><p>Completed in {Math.round(session.analysis.elapsedMs/1000)} seconds.</p>
                 {session.analysis.ranking === 'model' && <p>The model reranked {session.analysis.candidates} hybrid search candidates before evidence review.</p>}</div>}
               <div><h3>Search terms</h3><p>{session.searchOnline ? session.query : 'Uploaded PDFs only'}</p></div>
               <div><h3>Research questions</h3><ul>{session.questions.map((question) => <li key={question}>{question}</li>)}</ul></div>

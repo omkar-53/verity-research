@@ -18,6 +18,8 @@ export interface Source {
   type?: string;
   doi?: string;
   url?: string;
+  oaUrl?: string;
+  oaPdfUrl?: string;
   abstract?: string;
   access: Access;
   provider: string;
@@ -74,6 +76,18 @@ export interface Session extends Plan {
     provider: string;
     embeddingModel: string;
     indexed: number;
+    discoveredSources?: number;
+    recordsReturned?: number;
+    uniqueSourcesAfterDeduplication?: number;
+    providerCounts?: Record<string, number>;
+    abstractsEnriched?: number;
+    fullTextSources?: number;
+    abstractSources?: number;
+    metadataOnlySources?: number;
+    fullTextPassages?: number;
+    abstractPassages?: number;
+    passagesBeforeCap?: number;
+    passagesAfterCap?: number;
     candidates?: number;
     ranking?: 'hybrid' | 'model' | 'hybrid-fallback';
     retrieved: number[];
