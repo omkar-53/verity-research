@@ -39,6 +39,21 @@ test('verification drops rejected and unknown ids and deduplicates accepted quot
   assert.equal(result.evidence[0].aiVerified, true);
   assert.equal(result.evidence[0].reviewed, false);
 });
+test('a rejected paraphrase may recover only as a separately verified exact quote', async () => {
+  let reviews = 0;
+  const ai = {
+    analyze: async () => ({ findings: [{ ...proposal, finding: 'The study showed identical defect counts.' }] }),
+    verify: async ({ candidates }) => {
+      reviews++;
+      return { accepted: candidates[0]?.finding === quote ? [0] : [] };
+    },
+  };
+  const result = await verifiedFindings(ai, plan, [row]);
+  assert.equal(reviews, 2);
+  assert.equal(result.evidence.length, 1);
+  assert.equal(result.evidence[0].finding, quote);
+  assert.equal(result.evidence[0].passage.text, quote);
+});
 test('a focused second pass can recover a directly quoted finding without bypassing review', async () => {
   const calls = [];
   const ai = {

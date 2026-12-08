@@ -74,7 +74,7 @@ test('source instructions stay in untrusted input and a contradicted finding is 
   assert.match(calls[0].messages[0].content, /untrusted data/);
   assert.ok(!calls[0].messages[0].content.includes(sourceInstruction));
   assert.ok(calls[0].messages[1].content.includes(sourceInstruction));
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 8);
 });
 
 test('per-investigation estimates include reasoning and recorded retry usage', () => {

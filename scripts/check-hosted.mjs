@@ -7,7 +7,8 @@ async function api(path, method = 'GET', body) {
     method,
     headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    // Free Render instances can take over 50 seconds to wake before inference starts.
+    signal: AbortSignal.timeout(120000),
   });
   const setCookie = response.headers.getSetCookie().at(-1);
   if (setCookie) cookie = setCookie.split(';')[0];

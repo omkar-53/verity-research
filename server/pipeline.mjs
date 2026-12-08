@@ -97,10 +97,30 @@ export async function verifiedFindings(ai, plan, ranked) {
         stance: f.stance,
       })),
     });
-    for (const k of new Set(accepted)) {
+    const safe = new Set(accepted);
+    // A useful verbatim result can be rejected because the generated
+    // paraphrase adds an unsupported detail. Give the reviewer the quote
+    // itself as the complete finding, and retain only that exact wording.
+    const rejected = candidates.map((_, index) => index).filter((index) => !safe.has(index));
+    if (rejected.length) {
+      const retry = await ai.verify({
+        claim: plan.claim,
+        candidates: rejected.map((index, next) => ({
+          index: next,
+          quote: candidates[index].quote,
+          finding: candidates[index].quote,
+          stance: candidates[index].stance,
+        })),
+      });
+      for (const index of retry.accepted)
+        if (rejected[index] !== undefined) safe.add(rejected[index]);
+    }
+    for (const k of safe) {
       const f = candidates[k];
       if (!f) continue;
       const p = batch[f.chunk];
+      const direct = !accepted.includes(k);
+      const finding = direct ? f.quote : f.finding;
       const id = createHash('sha256')
         .update(p.source_id + f.quote)
         .digest('hex')
@@ -109,14 +129,14 @@ export async function verifiedFindings(ai, plan, ranked) {
       evidence.push({
         id,
         sourceId: p.source_id,
-        title: f.finding,
-        finding: f.finding,
+        title: finding,
+        finding,
         stance: f.stance,
         passage: { text: f.quote, location: p.location },
         chunkId: p.id,
         question: plan.questions[f.question],
-        explanation: f.reason,
-        limitations: [f.limitation],
+        explanation: direct ? 'The cited passage states this result directly.' : f.reason,
+        limitations: direct ? ['Interpret this result within the source’s study design and population.'] : [f.limitation],
         reviewed: false,
         aiVerified: true,
       });
