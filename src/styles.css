@@ -251,6 +251,14 @@ svg { flex-shrink: 0; }
 .details-card p, .details-card ul { font-size: 14px; color: var(--body); line-height: 1.6; overflow-wrap: anywhere; }
 .details-card ul { padding-left: 19px; }
 .details-card li + li { margin-top: 3px; }
+.details-card .details-intro { margin: 0 0 10px; color: var(--muted); }
+.details-card .search-terms-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.details-card .search-terms-list li { margin: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: #f7f8fc; color: var(--accent-dark); font-size: 13px; line-height: 1.4; }
+.details-card > details.technical-details { padding: 12px 0; }
+.technical-details > summary { color: var(--accent-dark); cursor: pointer; font-size: 14px; font-weight: 600; }
+.technical-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.technical-details-content { padding-top: 8px; }
+.technical-details-content p { margin: 5px 0; }
 
 .report-rail { display: flex; flex-direction: column; gap: 14px; }
 .rail-card { padding: 17px 15px 14px; }
