@@ -140,7 +140,7 @@ export async function verifiedFindings(ai, plan, ranked) {
     const result = await ai.analyze({
       claim: plan.claim,
       questions: plan.questions.map((text, index) => ({ index, text })),
-      passages: batch.map((p, index) => ({ index, publication: p.title, text: p.content })),
+        passages: batch.map((p, index) => ({ index, publication: p.title, access: p.access, location: p.location, text: p.content })),
     });
     proposed += result.findings.length;
     const candidates = result.findings.flatMap((f) => {
@@ -270,13 +270,13 @@ export function selectPassagesForIndex(rows, plan, limit) {
   return selected;
 }
 
-export async function rankChunks(db, jobId, archive, queryVectors, queries, limit = 10) {
+export async function rankChunks(db, jobId, archive, queryVectors, queries, limit = 40) {
   const scores = new Map();
   for (const [i, query] of queries.entries()) {
     const result = await db.query(
       `WITH ranked AS (SELECT id,row_number() OVER(ORDER BY embedding <=> $2::vector,id) AS semantic,
       row_number() OVER(ORDER BY ts_rank_cd(to_tsvector('english',content),to_tsquery('english', nullif(array_to_string(tsvector_to_array(to_tsvector('english',$3)), ' | '),''))) DESC,id) AS lexical
-      FROM chunks WHERE job=$1 AND id <= $4) SELECT id,(1.0/(30+semantic)+1.0/(30+lexical)) AS score FROM ranked ORDER BY score DESC LIMIT 12`,
+      FROM chunks WHERE job=$1 AND id <= $4) SELECT id,(1.0/(30+semantic)+1.0/(30+lexical)) AS score FROM ranked ORDER BY score DESC LIMIT 16`,
       [jobId, JSON.stringify(queryVectors[i]), query, archive.length],
     );
     for (const row of result.rows) scores.set(row.id, (scores.get(row.id) || 0) + Number(row.score));
@@ -287,7 +287,7 @@ export async function rankChunks(db, jobId, archive, queryVectors, queries, limi
   return diversifyBySource(sorted, limit, 2);
 }
 
-export function rankTextChunks(archive, queries, limit = 14) {
+export function rankTextChunks(archive, queries, limit = 40) {
   const terms = [...new Set(queries.join(' ').toLowerCase().match(/[a-z]{4,}/g) || [])]
     .filter((word) => !['does', 'what', 'with', 'from', 'than', 'this', 'that', 'were', 'have', 'compared'].includes(word));
   const sorted = [...archive]
@@ -308,18 +308,18 @@ export async function rerankChunks(ai, plan, candidates, warnings) {
     const { ordered } = await ai.rerank({
       claim: plan.claim,
       questions: plan.questions,
-      candidates: candidates.map(({ id, title, location, content }) => ({ id, title, location, text: content.slice(0, 850) })),
+      candidates: candidates.map(({ id, title, location, content, access }) => ({ id, title, location, access, text: content.slice(0, 850) })),
     });
     const ids = [...new Set(ordered.filter((id) => byId.has(id)))];
     if (ids.length) {
       const passages = [...ids.map((id) => byId.get(id)), ...candidates.filter(({ id }) => !ids.includes(id))];
-      return { passages: passages.slice(0, 10), method: 'model' };
+      return { passages: passages.slice(0, 20), method: 'model' };
     }
   } catch {
     // Hybrid ranking is still available after a reranking request fails.
   }
   warnings.push('Model reranking was unavailable. Passages use hybrid search order.');
-  return { passages: candidates.slice(0, 10), method: 'hybrid-fallback' };
+  return { passages: candidates.slice(0, 20), method: 'hybrid-fallback' };
 }
 
 async function collectDocuments(plan, uploads, env) {

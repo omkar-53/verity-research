@@ -178,15 +178,15 @@ export function aiClient(env, recordUsage = async () => {}) {
     },
     rerank: (input) =>
       generate(
-        z.object({ ordered: z.array(z.number().int()).min(1).max(14) }),
-        'Order the supplied candidate IDs by relevance to the exact claim first, not merely related topics. Prefer direct comparisons and measured outcomes, then relevant conflicting or null results. Diversify across independent publications; do not put multiple passages from one paper ahead of a directly relevant passage from another paper. Preserve the supplied IDs. Return only ordered IDs, with no text.',
+        z.object({ ordered: z.array(z.number().int()).min(1).max(40) }),
+        'Order the supplied candidate IDs by relevance to the exact claim and its measured outcome, not merely related topics. For a claim about long-term recall, passages about motor-skill accuracy or unrelated outcomes are not relevant. Prefer direct comparisons, then relevant conflicting or null results. Diversify across independent publications; do not put multiple passages from one paper ahead of a directly relevant passage from another paper. Preserve the supplied IDs. Return only ordered IDs, with no text.',
         input,
         60000,
       ),
     analyze: (input) =>
       generate(
         analysisSchema,
-        'Read the numbered passages. Return up to four relevant findings, at most one per chunk and at most one finding per publication when evidence is abstract-only. Use the provided chunk and question indices. Copy an exact contiguous quote from each passage, long enough to substantiate the entire finding. Classify relative to the original claim. A method, proposal, association, or absence of significance is insufficient to establish causality. Assess primary research versus commentary, methodology, direct relevance, association versus causality and population limits. Preserve populations and qualifications. Omit irrelevant passages. An empty findings array is valid.',
+        'Read the numbered passages. Return up to four relevant findings, at most one per chunk and at most one finding per publication when evidence is abstract-only. Use the provided chunk and question indices. Copy an exact contiguous quote from each passage, long enough to substantiate the entire finding. Classify relative to the original claim. A passage must address the same outcome and comparison as the claim to count as supporting or contradictory; adjacent outcomes (for example motor-skill accuracy versus long-term recall) are irrelevant and must be omitted, not treated as contradiction. A method, proposal, association, or absence of significance is insufficient to establish causality. Assess primary research versus commentary, methodology, direct relevance, association versus causality and population limits. Preserve populations and qualifications. Omit irrelevant passages. An empty findings array is valid.',
         input,
       ),
     synthesize: (input) =>
@@ -198,7 +198,7 @@ export function aiClient(env, recordUsage = async () => {}) {
     verify: (input) =>
       generate(
         verificationSchema,
-        'Check whether each quoted passage supports the exact finding and assigned stance. A yes/no claim question asks whether its positive proposition is true: for example, "Does A reduce build time versus B?" means the proposition "A reduces build time versus B." If the passage says A increased build time, the stance "contradicts" is correct and should be accepted. If it says A reduced build time, "supports" is correct. A reported null result with an interval including both directions is "inconclusive." Judge the quoted text, even for synthetic or user-supplied documents; source credibility belongs in limitations. Reject only when the quote does not entail the finding, changes the population/direction/strength, adds unsupported causality, or the stance is wrong. Return the accepted candidate indices.',
+        'Check both claim relevance and citation entailment. First confirm that the quoted passage addresses the same comparison and measured outcome as the claim; a passage about an adjacent outcome (such as badminton accuracy for a long-term recall claim) is irrelevant and must be rejected even if its finding is accurately quoted. Then check whether the quote supports the exact finding and assigned stance. A yes/no claim question asks whether its positive proposition is true: for example, "Does A reduce build time versus B?" means the proposition "A reduces build time versus B." If the passage says A increased build time, the stance "contradicts" is correct and should be accepted. If the passage says A reduced build time, "supports" is correct. A reported null result with an interval including both directions is "inconclusive." Judge the quoted text, even for synthetic or user-supplied documents; source credibility belongs in limitations. Reject when the quote does not entail the finding, misses the claim outcome/comparison, changes population/direction/strength, adds unsupported causality, or the stance is wrong. Return the accepted candidate indices.',
         input,
       ),
   };
