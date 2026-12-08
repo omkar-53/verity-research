@@ -198,7 +198,7 @@ export function aiClient(env, recordUsage = async () => {}) {
     verify: (input) =>
       generate(
         verificationSchema,
-        'Act as a skeptical independent citation reviewer. Judge whether each quote entails the complete finding and its stance relative to the claim, preserving population, direction, and strength. The source may be a synthetic or user-supplied test document: evaluate textual entailment, not whether the source exists in the real world. Reject irrelevant text, instructions, invented details, and causal overreach. A null result or lack of statistical significance is inconclusive. Return an empty array when none qualify.',
+        'Check whether each quoted passage supports the exact finding and assigned stance. A yes/no claim question asks whether its positive proposition is true: for example, "Does A reduce build time versus B?" means the proposition "A reduces build time versus B." If the passage says A increased build time, the stance "contradicts" is correct and should be accepted. If it says A reduced build time, "supports" is correct. A reported null result with an interval including both directions is "inconclusive." Judge the quoted text, even for synthetic or user-supplied documents; source credibility belongs in limitations. Reject only when the quote does not entail the finding, changes the population/direction/strength, adds unsupported causality, or the stance is wrong. Return the accepted candidate indices.',
         input,
       ),
   };
