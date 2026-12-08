@@ -126,6 +126,40 @@ test('Gemini hosted mode embeds passages without an Ollama request', async (t) =
   assert.equal(JSON.parse(calls[0].options.body).requests.length, 2);
 });
 
+test('OpenAI embeddings use the configured compatible 768-dimension vector format', async (t) => {
+  let request;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    request = { url, options };
+    return Response.json({ data: [
+      { index: 1, embedding: [0.25, 0.75] },
+      { index: 0, embedding: [0.5, 0.5] },
+    ], usage: { prompt_tokens: 7 } });
+  });
+  const ai = aiClient({ EMBEDDING_PROVIDER: 'openai', OPENAI_API_KEY: 'private-test-key' });
+  assert.deepEqual(await ai.embed(['first', 'second']), [[0.5, 0.5], [0.25, 0.75]]);
+  assert.equal(ai.embeddingModel, 'text-embedding-3-small');
+  assert.equal(request.url, 'https://api.openai.com/v1/embeddings');
+  assert.equal(request.options.headers.Authorization, 'Bearer private-test-key');
+  assert.deepEqual(JSON.parse(request.options.body), {
+    model: 'text-embedding-3-small', input: ['first', 'second'], dimensions: 768, encoding_format: 'float',
+  });
+});
+
+test('embedding errors report provider, model, status and a sanitized cause', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    error: { message: 'The API key test-key is not valid.' },
+  }, { status: 400 }));
+  await assert.rejects(
+    aiClient({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'test-key' }).embed(['passage']),
+    (error) => {
+      assert.match(error.message, /HTTP 400; gemini\/gemini-embedding-001/);
+      assert.match(error.message, /check model name, input size, and request format/);
+      assert.doesNotMatch(error.message, /test-key/);
+      return true;
+    },
+  );
+});
+
 test('Gemini generation retries a transient 503 before accepting a valid plan', async (t) => {
   let requests = 0;
   t.mock.method(globalThis, 'fetch', async () => {

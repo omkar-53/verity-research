@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Readable } from 'node:stream';
-import { createResearchHandler, discover, googleScholar, mergeSources, openAlex } from '../server/search.mjs';
+import { createResearchHandler, discover, googleScholar, mergeSources, openAlex, searchQueries } from '../server/search.mjs';
 import { createPlan, extractEvidence, getAssessment, getSummary, makeMarkdown } from '../src/model.ts';
 import { example } from '../src/example.ts';
 
@@ -50,6 +50,32 @@ async function searchResponse(providers, query) {
 }
 
 const unavailable = async () => { throw Error('unavailable'); };
+test('spaced-practice discovery uses a small set of common research synonyms', () => {
+  assert.deepEqual(searchQueries('spaced practice versus cramming and long-term recall'), [
+    'spaced practice versus cramming and long-term recall',
+    'distributed practice versus cramming and long-term recall',
+    'spaced practice versus massed practice and long-term recall',
+  ]);
+  assert.deepEqual(searchQueries('pair programming and code quality'), ['pair programming and code quality']);
+});
+
+test('discovery records expanded scholarly query variants without spending Scholar calls', async () => {
+  const requested = [];
+  const providers = {
+    openAlex: async (query) => { requested.push(['OpenAlex', query]); return []; },
+    crossref: async (query) => { requested.push(['Crossref', query]); return []; },
+    googleScholar: async (query) => { requested.push(['Scholar', query]); return []; },
+  };
+  const result = await discover('spaced practice versus cramming', { SERPAPI_API_KEY: 'test-key' }, providers);
+  assert.equal(requested.length, 7);
+  assert.deepEqual(result.discovery.searchQueries, [
+    'spaced practice versus cramming',
+    'distributed practice versus cramming',
+    'spaced practice versus massed practice',
+  ]);
+  assert.deepEqual(requested.filter(([name]) => name === 'Scholar'), [['Scholar', 'spaced practice versus cramming']]);
+});
+
 test('partial provider failure preserves available results with coverage notes', async () => {
   const res = await searchResponse({ openAlex: unavailable, crossref: async () => [] }, 'test');
   assert.equal(res.status, 200);

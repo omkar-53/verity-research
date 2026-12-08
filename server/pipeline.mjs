@@ -413,13 +413,16 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     access: p.source.access,
   }));
   let candidates = [];
+  let embeddingStatus = archive.length ? 'active' : 'not-needed';
+  let embeddingWarning;
   if (archive.length) {
     let vectors;
     try {
       vectors = await ai.embed([...archive.map((p) => p.content), plan.claim, ...plan.questions]);
     } catch (error) {
-      if (!/Embedding request failed \(HTTP (?:429|503)\)/.test(error.message)) throw error;
-      warnings.push('Embedding quota or capacity was unavailable. Passages were ranked by text and then model relevance.');
+      embeddingStatus = 'text-fallback';
+      embeddingWarning = error.message;
+      warnings.push(embeddingWarning + ' Passages were ranked by text and then model relevance.');
     }
     for (const row of archive)
       await db.query(
@@ -488,11 +491,15 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       model: ai.model,
       provider: ai.provider,
       embeddingModel: ai.embeddingModel,
+      embeddingProvider: ai.embeddingProvider ?? ai.provider,
+      embeddingStatus,
+      embeddingWarning,
       indexed: archive.length,
       discoveredSources: sources.length,
       recordsReturned: discovery.recordsReturned ?? sources.length,
       uniqueSourcesAfterDeduplication: discovery.uniqueSources ?? sources.length,
       providerCounts: discovery.providerCounts ?? {},
+      searchQueries: discovery.searchQueries ?? [plan.query],
       abstractsEnriched: discovery.abstractsEnriched ?? 0,
       ...textCoverage,
       passagesBeforeCap: rows.length,

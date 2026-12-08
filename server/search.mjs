@@ -7,6 +7,24 @@ const openAlexFields = [
 ].join(',');
 const scholarProvider = 'Google Scholar';
 
+export function searchQueries(query) {
+  const variants = [query.trim()];
+  const equivalents = [
+    [/\bspaced practice\b/i, 'distributed practice'],
+    [/\bspaced repetition\b/i, 'spacing effect'],
+    [/\bcramming\b/i, 'massed practice'],
+    [/\blong-term recall\b/i, 'long-term memory retention'],
+  ];
+  for (const [pattern, replacement] of equivalents) {
+    if (pattern.test(query)) {
+      const variant = query.replace(pattern, replacement).trim();
+      if (!variants.includes(variant)) variants.push(variant);
+    }
+    if (variants.length === 3) break;
+  }
+  return variants;
+}
+
 function abstractFromIndex(index) {
   const words = [];
   for (const [word, positions] of Object.entries(index ?? {})) {
@@ -207,20 +225,27 @@ export function mergeSources(groups) {
 const searchProviders = { openAlex, crossref, googleScholar, lookupOpenAlexDois };
 
 export async function discover(query, env, providers = searchProviders) {
-  const searches = [['OpenAlex', providers.openAlex], ['Crossref', providers.crossref]];
-  if (env.SERPAPI_API_KEY?.trim()) searches.push([scholarProvider, providers.googleScholar]);
-  const results = await Promise.allSettled(searches.map(([, search]) => search(query, env)));
+  const queries = searchQueries(query);
+  const searches = queries.flatMap((searchQuery) => [
+    ['OpenAlex', providers.openAlex, searchQuery],
+    ['Crossref', providers.crossref, searchQuery],
+  ]);
+  if (env.SERPAPI_API_KEY?.trim()) searches.push([scholarProvider, providers.googleScholar, query]);
+  const results = await Promise.allSettled(searches.map(([, search, searchQuery]) => search(searchQuery, env)));
   if (results.every((result) => result.status === 'rejected')) {
     throw Object.assign(new Error('Scholarly search is temporarily unavailable. Try again in a moment.'), { status: 502 });
   }
   const warnings = results.flatMap((result, index) => result.status === 'rejected'
-    ? [searches[index][0] + ' was unavailable.' + (searches[index][0] === scholarProvider ? '' : ' ' + String(result.reason?.message || 'Request failed.').slice(0, 120))] : []);
+    ? [searches[index][0] + (searches[index][2] === query ? '' : ' (' + searches[index][2] + ')') + ' was unavailable.' + (searches[index][0] === scholarProvider ? '' : ' ' + String(result.reason?.message || 'Request failed.').slice(0, 120))] : []);
   const groups = results.map((result) => result.status === 'fulfilled' ? result.value : []);
   const sources = mergeSources(groups);
+  const providerCounts = {};
+  searches.forEach(([name], index) => { providerCounts[name] = (providerCounts[name] || 0) + groups[index].length; });
   const discovery = {
-    providerCounts: Object.fromEntries(searches.map(([name], index) => [name, groups[index].length])),
+    providerCounts,
     recordsReturned: groups.reduce((sum, group) => sum + group.length, 0),
     uniqueSources: sources.length,
+    searchQueries: queries,
   };
   const dois = [...new Set(sources.filter((source) =>
     source.access === 'metadata' && source.doi && source.discoveredBy.includes(scholarProvider),

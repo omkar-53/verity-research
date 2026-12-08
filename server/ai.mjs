@@ -32,7 +32,10 @@ export function aiClient(env, recordUsage = async () => {}) {
   const local = (env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
   const gemini = env.AI_PROVIDER === 'gemini' || (!env.AI_PROVIDER && !!env.GEMINI_API_KEY);
   const model = gemini ? env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : env.OLLAMA_MODEL || 'gemma4:12b-mlx';
-  const embeddingModel = env.EMBEDDING_MODEL || (gemini ? 'gemini-embedding-001' : 'all-minilm');
+  const embeddingProvider = env.EMBEDDING_PROVIDER || (gemini ? 'gemini' : 'ollama');
+  const embeddingModel = env.EMBEDDING_MODEL || (embeddingProvider === 'openai'
+    ? 'text-embedding-3-small'
+    : embeddingProvider === 'gemini' ? 'gemini-embedding-001' : 'all-minilm');
   const provider = gemini ? 'Gemini' : 'Ollama';
 
   async function generate(schema, instruction, input, timeout = 240000) {
@@ -123,37 +126,66 @@ export function aiClient(env, recordUsage = async () => {}) {
 
   async function embed(inputs) {
     const vectors = [];
-    for (let start = 0; start < inputs.length; start += 24) {
-      const batch = inputs.slice(start, start + 24);
-      const hostedEmbeddings = gemini && env.EMBEDDING_PROVIDER !== 'ollama';
+    const hosted = embeddingProvider !== 'ollama';
+    const batchSize = embeddingProvider === 'openai' ? 64 : 24;
+    for (let start = 0; start < inputs.length; start += batchSize) {
+      const batch = inputs.slice(start, start + batchSize);
       let response;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        response = await fetch(hostedEmbeddings
-          ? 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(embeddingModel) + ':batchEmbedContents'
-          : local + '/api/embed', {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const openai = embeddingProvider === 'openai';
+        const url = openai
+          ? 'https://api.openai.com/v1/embeddings'
+          : embeddingProvider === 'gemini'
+            ? 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(embeddingModel) + ':batchEmbedContents'
+            : local + '/api/embed';
+        const headers = { 'Content-Type': 'application/json' };
+        if (openai) {
+          if (!env.OPENAI_API_KEY) throw Error('Configure OPENAI_API_KEY to use OpenAI embeddings.');
+          headers.Authorization = 'Bearer ' + env.OPENAI_API_KEY;
+        } else if (embeddingProvider === 'gemini') {
+          if (!env.GEMINI_API_KEY) throw Error('Configure GEMINI_API_KEY to use Gemini embeddings.');
+          headers['x-goog-api-key'] = env.GEMINI_API_KEY;
+        }
+        const body = openai
+          ? { model: embeddingModel, input: batch, dimensions: 768, encoding_format: 'float' }
+          : embeddingProvider === 'gemini'
+            ? { requests: batch.map((item) => ({ model: 'models/' + embeddingModel, content: { parts: [{ text: item }] }, outputDimensionality: 768 })) }
+            : { model: embeddingModel, input: batch };
+        response = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(hostedEmbeddings ? { 'x-goog-api-key': env.GEMINI_API_KEY } : {}) },
-          body: JSON.stringify(hostedEmbeddings ? {
-            requests: batch.map((item) => ({ model: 'models/' + embeddingModel, content: { parts: [{ text: item }] }, outputDimensionality: 768 })),
-          } : { model: embeddingModel, input: batch }),
+          headers,
+          body: JSON.stringify(body),
           signal: AbortSignal.timeout(90000),
         });
-        if (response.ok || !hostedEmbeddings || ![429, 503].includes(response.status) || attempt === 1) break;
+        if (response.ok || !hosted || ![429, 503].includes(response.status) || attempt === 2) break;
         const retrySeconds = Number(response.headers.get('retry-after'));
         const delay = response.status === 429 ? Math.min(30_000, Math.max(10_000, retrySeconds * 1000 || 20_000)) : 2000;
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
-      if (!response.ok)
-        throw Error('Embedding request failed (HTTP ' + response.status + '). Check the embedding model and quota.');
+      if (!response.ok) {
+        const reason = response.status === 429 ? 'quota or rate limit'
+          : response.status === 503 ? 'temporary provider overload'
+            : response.status === 401 || response.status === 403 ? 'check the API key and project access'
+              : response.status === 400 ? 'check model name, input size, and request format'
+                : 'provider error';
+        const problem = await response.json().catch(() => ({}));
+        const detail = String(problem.error?.message || '').replaceAll(env.GEMINI_API_KEY || '\u0000', '[redacted]')
+          .replaceAll(env.OPENAI_API_KEY || '\u0000', '[redacted]').replace(/\s+/g, ' ').slice(0, 220);
+        throw Error('Embedding request failed (HTTP ' + response.status + '; ' + embeddingProvider + '/' + embeddingModel + '; ' + reason + ').' + (detail ? ' ' + detail : ''));
+      }
       const data = await response.json();
-      const embeddings = hostedEmbeddings ? data.embeddings?.map((item) => item.values) : data.embeddings;
-      const inputTokens = data.prompt_eval_count ?? 0;
+      const embeddings = embeddingProvider === 'gemini'
+        ? data.embeddings?.map((item) => item.values)
+        : embeddingProvider === 'openai'
+          ? data.data?.sort((a, b) => a.index - b.index).map((item) => item.embedding)
+          : data.embeddings;
+      const inputTokens = data.usage?.prompt_tokens ?? data.prompt_eval_count ?? 0;
       if (
         embeddings?.length !== batch.length ||
         embeddings.some((v) => !v.length || !v.every(Number.isFinite))
       )
         throw Error('Invalid embedding response.');
-      await recordUsage({ kind: 'embedding', model: embeddingModel, inputTokens });
+      await recordUsage({ kind: 'embedding', provider: embeddingProvider, model: embeddingModel, inputTokens });
       vectors.push(...embeddings);
     }
     return vectors;
@@ -162,6 +194,7 @@ export function aiClient(env, recordUsage = async () => {}) {
   return {
     model,
     embeddingModel,
+    embeddingProvider,
     provider,
     metrics,
     embed,

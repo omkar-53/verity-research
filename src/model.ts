@@ -75,11 +75,15 @@ export interface Session extends Plan {
     model: string;
     provider: string;
     embeddingModel: string;
+    embeddingProvider?: string;
+    embeddingStatus?: 'active' | 'text-fallback' | 'not-needed';
+    embeddingWarning?: string;
     indexed: number;
     discoveredSources?: number;
     recordsReturned?: number;
     uniqueSourcesAfterDeduplication?: number;
     providerCounts?: Record<string, number>;
+    searchQueries?: string[];
     abstractsEnriched?: number;
     fullTextSources?: number;
     abstractSources?: number;
