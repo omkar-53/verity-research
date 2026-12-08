@@ -90,14 +90,13 @@ export function aiClient(env, recordUsage = async () => {}) {
           : 1500 * (request + 1);
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
-      if (!response.ok)
-        throw Error(
-          'The ' +
-            (gemini ? 'Gemini' : 'Ollama') +
-            ' model request failed (HTTP ' +
-            response.status +
-            '). Check model availability and quota.',
-        );
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        const detail = response.status === 400 && typeof problem.error?.message === 'string'
+          ? problem.error.message.replaceAll(env.GEMINI_API_KEY || '\u0000', '[redacted]').slice(0, 260)
+          : '';
+        throw Error('The ' + (gemini ? 'Gemini' : 'Ollama') + ' model request failed (HTTP ' + response.status + ').' + (detail ? ' ' + detail : ' Check model availability and quota.'));
+      }
       const data = await response.json();
       const inputTokens = data.usageMetadata?.promptTokenCount ?? data.prompt_eval_count ?? 0;
       const outputTokens = data.usageMetadata?.candidatesTokenCount ?? data.eval_count ?? 0;
