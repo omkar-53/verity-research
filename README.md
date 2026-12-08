@@ -2,11 +2,13 @@
 
 ## Hosted student demo
 
-The repository includes [Render Blueprint configuration](render.yaml) for one Docker web service and a free Key Value queue in Singapore. The database is a separate Neon project with pgvector enabled. Set the Blueprint's `DATABASE_URL` to Neon's direct PostgreSQL URL (including `sslmode=require`) and `GEMINI_API_KEY` to a Google AI Studio key when applying it. Both are private Render environment values. The hosted app uses Gemini for generation and `gemini-embedding-001` for retrieval embeddings, so it does not need Ollama. Set `OPENALEX_API_KEY` for reliable scholarly search from shared cloud IP addresses. Google Scholar discovery stays optional through `SERPAPI_API_KEY`. If Gemini embeddings reach quota, retrieval falls back to text ranking followed by model reranking and citation review.
+The database is a Neon project with pgvector enabled. The hosted app uses Gemini for generation and `gemini-embedding-001` for retrieval embeddings, so it does not need Ollama. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and optionally `OPENALEX_API_KEY` and `SERPAPI_API_KEY` as private Render environment variables. If Gemini embeddings reach quota, retrieval falls back to text ranking followed by model reranking and citation review. Research jobs now use a leased PostgreSQL queue in the same Neon database.
 
-The free Render Key Value plan does not persist Redis data after restart. PostgreSQL preserves investigations, and the app's queue reconciliation rebuilds unfinished jobs. A paid Key Value instance is recommended if the demo receives regular traffic. The web service and worker currently run together in one container, which suits a small portfolio demo. Watch the API health check and Gemini quotas after deployment.
+[render.oregon.yaml](render.oregon.yaml) describes the replacement US deployment. The original [render.yaml](render.yaml) is retained for the existing Singapore Blueprint; Render cannot change a service's region in place.
 
-After setting `GEMINI_API_KEY` on Render, run `VERITY_TEST_URL=https://your-service.onrender.com node scripts/check-hosted.mjs` to check planning, hosted embeddings, evidence review, and a cited report with synthetic input. The check creates one guest investigation in the hosted database.
+The web service and worker run together in one container, which suits a small portfolio demo. PostgreSQL preserves investigations and pending jobs across restarts. Watch the API health check and Gemini quotas after deployment.
+
+After setting `GEMINI_API_KEY` on Render, run `VERITY_TEST_URL=https://your-service.onrender.com VERITY_TEST_OUTCOME=supports node scripts/check-hosted.mjs`, then repeat with `contradicts` and `inconclusive`. Each check creates one clearly labeled synthetic guest investigation and requires a source-linked quote with the expected stance. Set `VERITY_TEST_ONLINE=1` for a separate live scholarly search check.
 
 Verity investigates a claim using scholarly sources and optional PDFs. A model proposes editable research questions. A durable worker retrieves source material, builds a hybrid search index, classifies passages, checks citations, and writes a source-linked report. Open **New investigation** to run the pipeline. The introductory TypeScript example is curated.
 
@@ -17,13 +19,13 @@ Use Node.js 22.14+, Docker Compose, and Ollama. On this Mac the installed genera
 ```sh
 npm ci
 npm run setup
-docker compose up -d db redis
+docker compose up -d db
 ollama pull all-minilm
 ollama list
 npm run dev
 ```
 
-Ollama listens on port 11434. PostgreSQL with pgvector uses 55439 and Redis uses 56389. Open the address printed by Vite. To serve a compiled build run `npm run build && npm start` and open port 4173. To containerize the app on a host where the container can reach Ollama, run `docker compose --profile app up -d --build`. Named volumes preserve research and queued work across restarts. Set `COOKIE_SECURE=true` behind HTTPS.
+Ollama listens on port 11434. PostgreSQL with pgvector uses 55439. Open the address printed by Vite. To serve a compiled build run `npm run build && npm start` and open port 4173. To containerize the app on a host where the container can reach Ollama, run `docker compose --profile app up -d --build`. Named volumes preserve research and queued work across restarts. Set `COOKIE_SECURE=true` behind HTTPS.
 
 Check the container at [Verity](http://127.0.0.1:4173/) or poll `GET /api/health` for database and queue readiness.
 
@@ -39,7 +41,7 @@ The Evaluation page shows estimated generation API cost for each completed inves
 
 ## Jobs, accounts, and persistence
 
-Express exposes cookie-scoped guest workspaces and password-based accounts. Register from the workspace footer to retain the guest's reports under an email login. Server records are scoped to the authenticated identity. PostgreSQL stores reports, uploaded text, indexed chunks, model provenance, revisions and retrieval snapshots. Redis and BullMQ run the queue with retries, stalled-job recovery and a database outbox reconciliation loop. The worker is hosted in the server process and continues after the browser closes. Restarting the service resumes queued work. Local browser reports from the earlier viewer are available in guest mode.
+Express exposes cookie-scoped guest workspaces and password-based accounts. Register from the workspace footer to retain the guest's reports under an email login. Server records are scoped to the authenticated identity. PostgreSQL stores reports, uploaded text, indexed chunks, model provenance, revisions, retrieval snapshots, and leased research jobs. The worker is hosted in the server process and continues after the browser closes. Restarting the service resumes queued work. Local browser reports from the earlier viewer are available in guest mode.
 
 ## API
 
@@ -65,7 +67,7 @@ Use the same cookie jar across calls. Request and response bodies use JSON.
 
 Run `npm test` for deterministic regression tests. With the local container running, `node scripts/check-service.mjs` exercises account ownership, job retry, inference, source grounding, report synthesis and human revision using a private synthetic workspace. Run `npm run evaluate` for measured hybrid retrieval across 50 controlled cases and live stance/citation checks on five supplied passages. Add `-- --full` to evaluate model output on all 50. The Evaluation page displays the saved benchmark and real investigation measurements.
 
-Run `node --env-file=.env scripts/check-worker-recovery.mjs` with the local database and Redis running to verify recovery after killing a worker mid-investigation. This check starts its own worker and uses a separate queue with a deterministic model fixture.
+Run `node --env-file=.env scripts/check-worker-recovery.mjs` with the local database running to verify recovery after killing a worker mid-investigation. This check starts its own worker and uses a separate queue with a deterministic model fixture.
 
 The bundled fictional observations have explicit expected labels and never appear in user reports. They measure controlled behavior. A separate SciFact benchmark uses 50 independently annotated development claims from 50 distinct publications, balanced equally between support and contradiction. Retrieval is measured within this passage pool. The short run classifies ten annotated passages, five from each class. These measurements cover the reference set and do not measure accuracy over the open web.
 

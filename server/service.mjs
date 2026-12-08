@@ -1,7 +1,6 @@
 import express from 'express';
 import pg from 'pg';
-import Redis from 'ioredis';
-import { Queue, UnrecoverableError, Worker } from 'bullmq';
+import { createResearchQueue } from './pg-queue.mjs';
 import { randomUUID, randomBytes, createHash, scrypt as derive, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { z } from 'zod';
@@ -77,28 +76,11 @@ CREATE TABLE IF NOT EXISTS report_versions(id uuid, run uuid, saved timestamptz 
 `;
 
 export async function createService(env) {
-  if (!env.DATABASE_URL || !env.REDIS_URL) throw Error('Configure DATABASE_URL and REDIS_URL in .env.');
+  if (!env.DATABASE_URL) throw Error('Configure DATABASE_URL in .env.');
   const db = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 7000 });
   await db.query(schema);
-  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
-  const queue = new Queue(env.RESEARCH_QUEUE_NAME || 'verity-research-v1', { connection: redis });
-  async function enqueue(run) {
-    await queue.add(
-      'investigate',
-      { run },
-      {
-        jobId: run,
-        attempts: 2,
-        backoff: { type: 'exponential', delay: 3000 },
-        removeOnComplete: 300,
-        removeOnFail: 300,
-      },
-    );
-  }
-  const worker = new Worker(
-    queue.name,
-    async (job) => {
-      const run = job.data.run;
+  const queueName = env.RESEARCH_QUEUE_NAME || 'verity-pg-v1';
+  const queue = await createResearchQueue(db, queueName, async (run, attempt) => {
       const {
         rows: [record],
       } = await db.query('SELECT * FROM investigations WHERE run=$1', [run]);
@@ -127,47 +109,29 @@ export async function createService(env) {
           uploads: record.uploads,
           env,
           ai,
-          stage: (status, detail) => update({ status, detail, attempt: job.attemptsMade + 1 }),
+          stage: (status, detail) => update({ status, detail, attempt }),
         });
         const { rows: usage } = await db.query('SELECT event FROM model_usage WHERE investigation=$1', [record.id]);
         Object.assign(output.analysis, summarizeUsage(usage.map(({ event }) => event)));
         await update({ ...output, error: null, status: 'complete', detail: 'Citation review complete' });
       } catch (error) {
         const needsRefinement = error.status === 422;
-        const last = needsRefinement || job.attemptsMade + 1 >= job.opts.attempts;
+        const last = needsRefinement || attempt >= 2;
         await update({
           status: last ? 'failed' : 'queued',
           detail: last ? 'Investigation interrupted' : 'Retrying after an error',
           error: error.message,
         }).catch(() => {});
-        if (needsRefinement) throw new UnrecoverableError(error.message);
         throw error;
       }
-    },
-    { connection: redis, concurrency: 1 },
-  );
-  worker.on('error', (e) => console.error('Research worker:', e.message));
-  queue.on('error', (e) => console.error('Research queue:', e.message));
-  // Reconcile the outbox and runs that exhausted BullMQ's stalled-job recovery.
+    });
+  // Reconcile runs committed before an enqueue failed or before a deploy.
   async function recover() {
     const { rows } = await db.query(
       "SELECT run FROM investigations WHERE queue_name=$1 AND report->>'status' IN ('queued','searching','reading')",
       [queue.name],
     );
-    await Promise.all(rows.map(async ({ run }) => {
-      const job = await queue.getJob(run);
-      if (!job) return enqueue(run);
-      if (await job.getState() !== 'failed') return;
-      await db.query(
-        "UPDATE investigations SET report=report || $2::jsonb WHERE run=$1 AND report->>'status' IN ('queued','searching','reading')",
-        [run, JSON.stringify({
-          status: 'failed',
-          detail: 'Investigation interrupted',
-          error: 'The research queue exhausted recovery attempts. Retry the investigation.',
-          updatedAt: new Date().toISOString(),
-        })],
-      );
-    }));
+    await Promise.all(rows.map(({ run }) => queue.enqueue(run)));
   }
   await recover();
   const timer = setInterval(
@@ -180,7 +144,6 @@ export async function createService(env) {
   app.get('/health', async (_req, res) => {
     try {
       await db.query('SELECT 1');
-      if (redis.status !== 'ready') return res.status(503).json({ status: 'unavailable' });
       res.json({ status: 'ready' });
     } catch {
       res.status(503).json({ status: 'unavailable' });
@@ -364,7 +327,7 @@ export async function createService(env) {
       input.planId ?? null,
       input.claim,
     ]);
-    await enqueue(run).catch(() => {});
+    await queue.enqueue(run).catch(() => {});
     res.status(202).json(record);
   });
   app.param('id', async (req, res, next, id) => {
@@ -438,7 +401,7 @@ export async function createService(env) {
       ],
     );
     if (!result.rowCount) throw fail(409, 'Only interrupted investigations can be retried.');
-    await enqueue(run).catch(() => {});
+    await queue.enqueue(run).catch(() => {});
     res.status(202).json(result.rows[0].report);
   });
   app.patch('/research/:id/evidence/:evidenceId', async (req, res) => {
@@ -514,9 +477,7 @@ export async function createService(env) {
     app,
     close: async () => {
       clearInterval(timer);
-      await worker.close();
       await queue.close();
-      await redis.quit();
       await db.end();
     },
   };

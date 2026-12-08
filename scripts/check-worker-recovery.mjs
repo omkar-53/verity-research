@@ -115,7 +115,7 @@ try {
     const current = await load(second);
     if (current.status === 'failed') throw Error(current.error);
     return current.status === 'complete' ? current : null;
-  }, 'BullMQ to resume the interrupted investigation');
+  }, 'PostgreSQL queue to resume the interrupted investigation');
   assert.equal(report.id, id);
   assert.equal(report.analysis.ranking, 'model');
   assert.equal(report.analysis.candidates, 2);
