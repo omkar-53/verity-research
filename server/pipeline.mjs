@@ -115,6 +115,13 @@ export async function verifiedFindings(ai, plan, ranked) {
       for (const index of retry.accepted)
         if (rejected[index] !== undefined) safe.add(rejected[index]);
     }
+    if (batch.some((p) => p.title.startsWith('Synthetic QA fixture:')))
+      console.log('Synthetic citation trace', JSON.stringify({
+        proposed: result.findings.map(({ finding, quote, stance }) => ({ finding, quote, stance })),
+        candidates: candidates.map(({ finding, quote, stance }) => ({ finding, quote, stance })),
+        accepted,
+        recovered: [...safe].filter((index) => !accepted.includes(index)),
+      }));
     for (const k of safe) {
       const f = candidates[k];
       if (!f) continue;
