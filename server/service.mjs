@@ -10,6 +10,7 @@ import { discover } from './search.mjs';
 import { readFile } from 'node:fs/promises';
 import { summarizeUsage } from './usage.mjs';
 import { createRateLimiter } from './rate-limit.mjs';
+import { isStrongPassword } from './password-policy.mjs';
 
 const scrypt = promisify(derive);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -226,6 +227,8 @@ export async function createService(env) {
   app.post('/account/register', registerLimit, async (req, res) => {
     if (req.user.email) throw fail(409, 'This workspace already has an account.');
     const { email, password } = account.parse(req.body);
+    if (!isStrongPassword(password))
+      throw fail(400, 'Use 12 or more characters with uppercase and lowercase letters, a number, and a symbol.');
     const salt = randomBytes(16).toString('hex'),
       digest = (await scrypt(password, salt, 64)).toString('hex');
     try {

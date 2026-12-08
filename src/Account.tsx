@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, Circle } from 'lucide-react';
 import { Dialog } from './ui';
 import { api } from './research';
 
@@ -6,6 +7,14 @@ export function Account({ email, close }: { email: string | null; close: () => v
   const [mode, setMode] = useState<'register' | 'login'>('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const passwordChecks = [
+    { label: 'At least 12 characters', met: password.length >= 12 },
+    { label: 'An uppercase and a lowercase letter', met: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: 'A number', met: /\d/.test(password) },
+    { label: 'A symbol', met: /[^A-Za-z0-9]/.test(password) },
+  ];
+  const strongPassword = passwordChecks.every((check) => check.met);
   async function submit(path: string, data?: unknown) {
     setBusy(true);
     try {
@@ -49,11 +58,27 @@ export function Account({ email, close }: { email: string | null; close: () => v
             <input
               type="password"
               required
-              minLength={10}
+              minLength={mode === 'register' ? 12 : 10}
+              maxLength={150}
               name="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             />
           </label>
+          {mode === 'register' && (
+            <div className="password-guidance" aria-live="polite">
+              <p>Password requirements</p>
+              <ul>
+                {passwordChecks.map(({ label, met }) => (
+                  <li key={label} className={met ? 'met' : ''}>
+                    {met ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="form-actions">
             <button
               type="button"
@@ -61,11 +86,12 @@ export function Account({ email, close }: { email: string | null; close: () => v
               onClick={() => {
                 setMode(mode === 'login' ? 'register' : 'login');
                 setError('');
+                setPassword('');
               }}
             >
               {mode === 'login' ? 'Create account' : 'Use existing account'}
             </button>
-            <button disabled={busy} className="button primary">
+            <button disabled={busy || (mode === 'register' && !strongPassword)} className="button primary">
               {mode === 'login' ? 'Sign in' : 'Register workspace'}
             </button>
           </div>
