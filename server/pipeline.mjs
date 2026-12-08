@@ -6,7 +6,7 @@ import { arxivIdFromLink, discover } from './search.mjs';
 export function sanitizeResearchText(value) {
   return Array.from(value, (character) => {
     const code = character.codePointAt(0);
-    return code >= 0xd800 && code <= 0xdfff ? '\uFFFD' : character;
+    return code === 0 || code >= 0xd800 && code <= 0xdfff ? '\uFFFD' : character;
   }).join('');
 }
 

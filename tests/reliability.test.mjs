@@ -21,9 +21,9 @@ test('text retrieval keeps relevant passages available when embeddings are limit
 });
 
 test('research text replaces invalid lone Unicode surrogates before Postgres JSON writes', () => {
-  const cleaned = sanitizeResearchText('valid emoji 😀 and broken ' + String.fromCharCode(0xd800));
-  assert.equal(cleaned, 'valid emoji 😀 and broken �');
-  assert.doesNotMatch(JSON.stringify({ text: cleaned }), /\\ud800/i);
+  const cleaned = sanitizeResearchText('valid emoji 😀 and broken ' + String.fromCharCode(0xd800) + String.fromCharCode(0));
+  assert.equal(cleaned, 'valid emoji 😀 and broken ��');
+  assert.doesNotMatch(JSON.stringify({ text: cleaned }), /\\ud800|\\u0000/i);
 });
 
 test('embedding shortlist favors claim-relevant passages while covering distinct papers', () => {
