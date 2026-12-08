@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
   color: #1d2031;
   background: #f7f8fc;
   font-synthesis: none;
@@ -140,7 +140,7 @@ svg { flex-shrink: 0; }
 }
 .report-hero h1 {
   margin-top: 14px; max-width: 660px; width: 91%; color: #29224c;
-  font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(2.6rem, 3.7vw, 3.8rem);
+  font-family: Arial, Helvetica, sans-serif; font-size: clamp(2.6rem, 3.7vw, 3.8rem);
   line-height: .98; font-weight: 400; letter-spacing: -.013em; overflow-wrap: anywhere; text-wrap: balance;
 }
 .hero-meta { margin-top: 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: #5f5d7b; font-size: 13px; font-weight: 530; }
@@ -153,27 +153,6 @@ svg { flex-shrink: 0; }
 .status-pill > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status-pill.complete { background: var(--green-soft); color: var(--green); }
 .status-pill.failed { background: var(--rose-soft); color: var(--rose); }
-.orbit-art {
-  pointer-events: none; position: absolute; top: 48%; right: -43px; width: 285px; height: 252px; transform: translateY(-50%);
-  opacity: .94; background-image: radial-gradient(#9e8ee25e .8px, transparent .8px);
-  background-size: 14px 14px; mask-image: radial-gradient(ellipse at 58% 50%, black 46%, transparent 75%);
-}
-.orbit-line {
-  position: absolute; left: 10%; top: 28%; width: 227px; height: 108px; border: 1px solid #a798e887; border-radius: 50%;
-}
-.orbit-one { transform: rotate(-26deg); }
-.orbit-two { transform: rotate(28deg); }
-.orbit-three { transform: rotate(83deg); }
-.orbit-core {
-  position: absolute; top: calc(28% + 25px); left: calc(10% + 86px); width: 56px; height: 56px; border-radius: 16px;
-  display: grid; place-items: center; color: #7563c9; background: linear-gradient(140deg, #f5f0ff, #e4dcff);
-  border: 1px solid #cfc3f7; box-shadow: 0 5px 18px #8e72d92a; transform: rotate(-8deg);
-}
-.orbit-dot { position: absolute; border-radius: 50%; background: #a28ae5; height: 8px; width: 8px; box-shadow: 0 0 0 4px #baa8ef35; }
-.orbit-dot-one { top: 38%; left: 14%; }
-.orbit-dot-two { top: 74%; left: 66%; width: 6px; height: 6px; background: #8b7bd7; }
-.orbit-dot-three { top: 12%; left: 57%; width: 5px; height: 5px; }
-
 .report-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 15px 0 11px; }
 .stat {
   min-width: 0; min-height: 81px; padding: 12px 15px; display: flex; align-items: center; gap: 12px;
@@ -349,7 +328,7 @@ svg { flex-shrink: 0; }
 .compose-page { max-width: 830px; }
 .page-intro { margin-bottom: 23px; }
 .page-symbol { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid #ddd7f7; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
-.page-intro h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(2.8rem, 5vw, 4rem); font-weight: 400; line-height: 1; letter-spacing: -.024em; margin-top: 12px; color: #29224c; }
+.page-intro h1 { font-family: Arial, Helvetica, sans-serif; font-size: clamp(2.8rem, 5vw, 4rem); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; margin-top: 12px; color: #202124; }
 .page-intro p { font-size: 16px; color: var(--muted); line-height: 1.65; margin-top: 9px; overflow-wrap: anywhere; }
 .stepper { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 14px; }
 .stepper span { display: flex; align-items: center; gap: 7px; }
@@ -448,7 +427,6 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
   .report-layout { grid-template-columns: minmax(0, 1fr) 230px; padding-inline: 24px; gap: 18px; }
   .rail-card { padding-inline: 12px; }
   .report-hero h1 { width: 91%; }
-  .orbit-art { right: -78px; opacity: .65; }
   .stat { padding-inline: 10px; gap: 8px; }
   .stat-glyph { width: 35px; height: 35px; }
 }
@@ -457,7 +435,6 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
   .report-layout { grid-template-columns: minmax(0, 1fr); }
   .report-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .contents-card { display: none; }
-  .orbit-art { right: -30px; opacity: .85; }
   .report-hero h1 { max-width: 650px; width: 90%; }
 }
 
@@ -475,7 +452,6 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
   .breadcrumb-root, .breadcrumb-separator { display: none; }
   .report-hero { padding: 22px 18px; min-height: 0; }
   .report-hero h1 { font-size: clamp(2.45rem, 8vw, 3.4rem); width: 94%; text-wrap: wrap; }
-  .orbit-art { opacity: .52; right: -69px; }
   .form-card { padding: 15px; }
 }
 
@@ -516,17 +492,12 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
 .new-button { padding-inline: 8px; white-space: nowrap; }
 @media (min-width: 741px) {
   .report-hero h1 { width: calc(100% - 106px); }
-  .orbit-art { right: -66px; }
 }
-@media (max-width: 740px) {
-  .orbit-core, .orbit-dot { display: none; }
-  .orbit-art { right: -120px; opacity: .4; }
-}
-
-/* A restrained academic search interface: familiar blue links, generous whitespace,
-   flat surfaces and readable system typography. */
+/* Simple styling for a student research project. */
 :root {
   font-family: Arial, Helvetica, sans-serif;
+  color: #202124;
+  background: #fff;
   --page: #fff;
   --surface: #fff;
   --ink: #202124;
@@ -541,8 +512,8 @@ dialog.modal { width: min(460px, calc(100% - 26px)); max-width: none; margin: au
 body, .sidebar, .topbar { background: #fff; }
 .sidebar { border-right-color: #e8eaed; }
 .brand-mark { color: #1a73e8; background: #e8f0fe; border-radius: 50%; box-shadow: none; }
-.brand strong { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.035em; font-weight: 400; color: #1a0dab; }
-.brand small { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.brand strong { font-family: Arial, Helvetica, sans-serif; letter-spacing: -.035em; font-weight: 600; color: #202124; }
+.brand small { letter-spacing: .02em; text-transform: none; font-weight: 400; }
 .sidebar-nav h2 { letter-spacing: 0; text-transform: none; }
 .sidebar-nav a, .recent-nav strong { font-weight: 400; }
 .sidebar-nav a[aria-current="page"] { font-weight: 600; }
@@ -551,8 +522,7 @@ body, .sidebar, .topbar { background: #fff; }
 .button.primary:not(:disabled):hover { background: #1558b0; }
 .button.secondary { border-color: #dadce0; box-shadow: none; }
 .report-hero { min-height: 0; background: #fff; border-color: #dadce0; border-radius: 8px; box-shadow: none; }
-.orbit-art { display: none; }
-.report-hero h1, .page-intro h1 { width: auto; max-width: none; color: #202124; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.15; }
+.report-hero h1, .page-intro h1 { width: auto; max-width: none; color: #202124; font-family: Arial, Helvetica, sans-serif; font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.15; font-weight: 600; letter-spacing: -.035em; }
 .eyebrow { color: #5f6368; letter-spacing: .04em; }
 .surface, .stat, .evidence-card, .form-card { border-radius: 8px; }
 .stat-glyph.violet, .summary-icon { color: #1a73e8; background: #e8f0fe; }

@@ -89,7 +89,7 @@ export function NewInvestigation({ initial, launch }: {
     <header className="page-intro">
       <span className="page-symbol"><FlaskConical size={25} strokeWidth={1.75} /></span>
       <h1>{initial ? 'Edit research plan' : 'New investigation'}</h1>
-      <p>Let AI investigate a claim and trace each finding to its source.</p>
+      <p>Explore a claim through published research. Check each quote and source in the report.</p>
     </header>
     <div className="stepper" aria-label="Research setup">
       <span className={plan ? 'done' : 'current'}>{plan ? <CheckCircle2 size={17} /> : <ClipboardList size={17} />} Research claim</span><ChevronRight size={15} /><span className={plan ? 'current' : ''}><Layers3 size={17} /> Research plan</span>

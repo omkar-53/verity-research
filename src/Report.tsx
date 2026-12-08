@@ -85,13 +85,8 @@ export function Report({ session, onReview }: {
   return <div className="report-layout">
     <div className="report-primary">
       <section className="report-hero" aria-labelledby="report-title">
-        <div className="orbit-art" aria-hidden="true">
-          <span className="orbit-line orbit-one" /><span className="orbit-line orbit-two" /><span className="orbit-line orbit-three" />
-          <span className="orbit-dot orbit-dot-one" /><span className="orbit-dot orbit-dot-two" /><span className="orbit-dot orbit-dot-three" />
-          <div className="orbit-core"><FlaskConical size={32} strokeWidth={1.45} /></div>
-        </div>
         <div className="hero-copy">
-          <div className="eyebrow"><FlaskConical size={15} strokeWidth={1.9} /> {session.analysis ? 'AI research investigation' : 'Research investigation'}</div>
+          <div className="eyebrow"><FlaskConical size={15} strokeWidth={1.9} /> Research report</div>
           <h1 id="report-title">{session.claim}</h1>
           <div className="hero-meta"><StatusPill status={session.status} /><span className="meta-divider" /><span>{session.example ? 'Example report' : formatDate(session.updatedAt)}</span></div>
         </div>

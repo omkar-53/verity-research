@@ -9,10 +9,10 @@ export function Account({ email, close }: { email: string | null; close: () => v
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState('');
   const passwordChecks = [
-    { label: 'At least 12 characters', met: password.length >= 12 },
-    { label: 'An uppercase and a lowercase letter', met: /[A-Z]/.test(password) && /[a-z]/.test(password) },
-    { label: 'A number', met: /\d/.test(password) },
-    { label: 'A symbol', met: /[^A-Za-z0-9]/.test(password) },
+    { label: '12 characters or more', met: password.length >= 12 },
+    { label: 'Uppercase and lowercase letters', met: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: 'At least one number', met: /\d/.test(password) },
+    { label: 'At least one symbol', met: /[^A-Za-z0-9]/.test(password) },
   ];
   const strongPassword = passwordChecks.every((check) => check.met);
   async function submit(path: string, data?: unknown) {
@@ -68,7 +68,7 @@ export function Account({ email, close }: { email: string | null; close: () => v
           </label>
           {mode === 'register' && (
             <div className="password-guidance" aria-live="polite">
-              <p>Password requirements</p>
+              <p>For a stronger password, include:</p>
               <ul>
                 {passwordChecks.map(({ label, met }) => (
                   <li key={label} className={met ? 'met' : ''}>

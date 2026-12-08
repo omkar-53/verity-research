@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Aperture, BookOpen, ChevronRight, CircleHelp, Download, FileText, FlaskConical, FolderOpen, Menu, Plus, X,
+  BookOpen, ChevronRight, CircleHelp, Download, FileText, FlaskConical, FolderOpen, Menu, Plus, X,
 } from 'lucide-react';
 import { example } from './example';
 import { makeMarkdown } from './model';
@@ -155,7 +155,7 @@ function App() {
     {mobileNav && <button className="mobile-overlay" aria-label="Close workspace menu" onClick={() => setMobileNav(false)} />}
     <aside id="workspace-sidebar" className={'sidebar' + (mobileNav ? ' shown' : '')}>
       <a className="brand" href={reportLink} onClick={() => setMobileNav(false)} aria-label="Verity workspace">
-        <span className="brand-mark"><Aperture size={23} strokeWidth={1.85} /></span><span><strong>Verity</strong><small>RESEARCH WORKSPACE</small></span>
+        <span className="brand-mark"><FlaskConical size={21} strokeWidth={1.8} /></span><span><strong>Verity</strong><small>STUDENT RESEARCH PROJECT</small></span>
       </a>
       <div className="sidebar-content">
         <button className="button primary new-button" onClick={() => navigate('#new')}><Plus size={19} /> New investigation</button>
