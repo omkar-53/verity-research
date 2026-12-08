@@ -238,6 +238,38 @@ function diversifyBySource(passages, limit, perSourceLimit = 2) {
   return result;
 }
 
+export function selectPassagesForIndex(rows, plan, limit) {
+  const terms = [...new Set((plan.claim + ' ' + plan.query + ' ' + plan.questions.join(' '))
+    .toLowerCase().match(/[a-z0-9+#]{3,}/g) || [])]
+    .filter((term) => !['does', 'what', 'with', 'from', 'than', 'this', 'that', 'were', 'have', 'compared', 'which', 'their'].includes(term));
+  const groups = new Map();
+  for (const row of rows) {
+    const group = groups.get(row.source.id) || [];
+    group.push(row);
+    groups.set(row.source.id, group);
+  }
+  for (const group of groups.values()) group.sort((a, b) => {
+    const score = (row) => {
+      const content = row.text.toLowerCase();
+      const title = row.source.title.toLowerCase();
+      return terms.reduce((n, term) => n + (content.includes(term) ? 1 : 0) + (title.includes(term) ? 0.6 : 0), 0);
+    };
+    return score(b) - score(a);
+  });
+  const selected = [];
+  while (selected.length < limit) {
+    let added = false;
+    for (const group of groups.values()) {
+      if (group.length && selected.length < limit) {
+        selected.push(group.shift());
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return selected;
+}
+
 export async function rankChunks(db, jobId, archive, queryVectors, queries, limit = 10) {
   const scores = new Map();
   for (const [i, query] of queries.entries()) {
@@ -362,12 +394,12 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
   const rows = sources.flatMap((s) =>
     chunksFor(material.get(s.id) || []).map((p) => ({ ...p, source: s })),
   );
-  // Round-robin source coverage before applying the run's embedding budget.
-  const groups = sources.map((s) => rows.filter((row) => row.source.id === s.id));
-  const selected = [];
-  const passageLimit = ai.provider === 'Gemini' ? 80 : 160;
-  for (let i = 0; selected.length < passageLimit && groups.some((g) => i < g.length); i++)
-    for (const group of groups) if (group[i] && selected.length < passageLimit) selected.push(group[i]);
+  // Select claim-relevant passages across publications before spending embedding quota.
+  const configuredLimit = Number.parseInt(env.GEMINI_PASSAGE_LIMIT || '', 10);
+  const passageLimit = ai.provider === 'Gemini'
+    ? Math.max(80, Math.min(320, Number.isFinite(configuredLimit) ? configuredLimit : 160))
+    : 160;
+  const selected = selectPassagesForIndex(rows, plan, passageLimit);
   if (rows.length > selected.length)
     warnings.push('Passage indexing capped at ' + passageLimit + ' chunks across the retrieved sources.');
   const metadata = sources.filter((s) => s.access === 'metadata').length;

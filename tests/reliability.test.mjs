@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiClient } from '../server/ai.mjs';
-import { rankTextChunks, rerankChunks, verifiedFindings } from '../server/pipeline.mjs';
+import { rankTextChunks, rerankChunks, selectPassagesForIndex, verifiedFindings } from '../server/pipeline.mjs';
 import { modelUsage, summarizeUsage } from '../server/usage.mjs';
 
 const plan = {
@@ -18,6 +18,18 @@ test('text retrieval keeps relevant passages available when embeddings are limit
     { id: 3, source_id: 'b', title: 'Pair programming study', content: 'Developers worked in pairs.' },
   ];
   assert.deepEqual(rankTextChunks(archive, ['Does pair programming improve code quality compared with solo programming?']).map(({ id }) => id), [2, 1, 3]);
+});
+
+test('embedding shortlist favors claim-relevant passages while covering distinct papers', () => {
+  const plan = { claim: 'Does spaced practice improve long-term recall compared with cramming?', query: 'spaced practice recall cramming', questions: ['What direct comparison measured recall?'] };
+  const source = (id, title) => ({ id, title });
+  const rows = [
+    { source: source('a', 'Unrelated article'), text: 'Background and definitions for unrelated terms.' },
+    { source: source('a', 'Unrelated article'), text: 'Spaced practice improves long-term recall compared with massed practice.' },
+    { source: source('b', 'Another unrelated article'), text: 'A null effect for recall after spaced practice compared with cramming.' },
+  ];
+  const selected = selectPassagesForIndex(rows, plan, 2);
+  assert.deepEqual(selected.map((row) => row.text), [rows[1].text, rows[2].text]);
 });
 
 test('reranking uses known candidate IDs and retains hybrid order for omitted passages', async () => {
