@@ -313,13 +313,13 @@ export async function rerankChunks(ai, plan, candidates, warnings) {
     const ids = [...new Set(ordered.filter((id) => byId.has(id)))];
     if (ids.length) {
       const passages = [...ids.map((id) => byId.get(id)), ...candidates.filter(({ id }) => !ids.includes(id))];
-      return { passages: passages.slice(0, 20), method: 'model' };
+      return { passages: passages.slice(0, 40), method: 'model' };
     }
   } catch {
     // Hybrid ranking is still available after a reranking request fails.
   }
   warnings.push('Model reranking was unavailable. Passages use hybrid search order.');
-  return { passages: candidates.slice(0, 20), method: 'hybrid-fallback' };
+  return { passages: candidates.slice(0, 40), method: 'hybrid-fallback' };
 }
 
 async function collectDocuments(plan, uploads, env) {

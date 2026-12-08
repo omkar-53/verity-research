@@ -42,13 +42,13 @@ test('reranking uses known candidate IDs and retains hybrid order for omitted pa
   assert.deepEqual(warnings, []);
 });
 
-test('reranking returns a broader reviewed set after relevance ordering', async () => {
-  const candidates = Array.from({ length: 24 }, (_, index) => ({ ...passage, id: index + 1, source_id: 's' + index }));
+test('reranking keeps every candidate in the review limit after relevance ordering', async () => {
+  const candidates = Array.from({ length: 44 }, (_, index) => ({ ...passage, id: index + 1, source_id: 's' + index }));
   const ai = { rerank: async () => ({ ordered: candidates.map(({ id }) => id) }) };
   const warnings = [];
   const reranked = await rerankChunks(ai, plan, candidates, warnings);
-  assert.equal(reranked.passages.length, 20);
-  assert.deepEqual(reranked.passages.map(({ id }) => id), candidates.slice(0, 20).map(({ id }) => id));
+  assert.equal(reranked.passages.length, 40);
+  assert.deepEqual(reranked.passages.map(({ id }) => id), candidates.slice(0, 40).map(({ id }) => id));
 });
 
 test('reranking errors preserve hybrid evidence candidates', async () => {
