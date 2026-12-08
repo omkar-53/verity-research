@@ -10,6 +10,37 @@ export function sanitizeResearchText(value) {
   }).join('');
 }
 
+export function embeddingFallbackMessage(error) {
+  const status = error.message.match(/HTTP (\d{3})/)?.[1];
+  if (status === '429')
+    return 'Gemini embeddings reached an API quota or rate limit (HTTP 429). This report used text search and Gemini relevance ranking instead. Check the Gemini API project limits.';
+  if (status === '503')
+    return 'Gemini embeddings are temporarily unavailable (HTTP 503). This report used text search and Gemini relevance ranking instead.';
+  if (status === '401' || status === '403')
+    return 'Gemini embeddings could not access the configured API project (HTTP ' + status + '). This report used text search and Gemini relevance ranking instead.';
+  return 'Gemini embeddings were unavailable. This report used text search and Gemini relevance ranking instead.';
+}
+
+export function ensureSummaryCoverage(summary, evidence) {
+  const covered = new Set(summary.map((item) => evidence.find((finding) => finding.id === item.evidenceId)?.stance).filter(Boolean));
+  for (const stance of ['supports', 'contradicts', 'inconclusive']) {
+    if (covered.has(stance)) continue;
+    const finding = evidence.find((item) => item.stance === stance);
+    if (!finding) continue;
+    const item = { text: finding.finding, evidenceId: finding.id };
+    if (summary.length < 5) summary.push(item);
+    else {
+      const duplicate = summary.findIndex((summaryItem) => {
+        const cited = evidence.find((candidate) => candidate.id === summaryItem.evidenceId);
+        return cited && summary.filter((other) => evidence.find((candidate) => candidate.id === other.evidenceId)?.stance === cited.stance).length > 1;
+      });
+      if (duplicate >= 0) summary.splice(duplicate, 1, item);
+    }
+    covered.add(stance);
+  }
+  return summary;
+}
+
 function sanitizeResearchData(value) {
   if (typeof value === 'string') return sanitizeResearchText(value);
   if (Array.isArray(value)) return value.map(sanitizeResearchData);
@@ -437,7 +468,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     } catch (error) {
       embeddingStatus = 'text-fallback';
       embeddingWarning = error.message;
-      warnings.push(embeddingWarning + ' Passages were ranked by text and then model relevance.');
+      warnings.push(embeddingFallbackMessage(error));
     }
     for (const row of archive)
       await db.query(
@@ -496,6 +527,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     }
     if (!summary.length)
       warnings.push('The synopsis did not pass citation review. Verified findings are shown directly.');
+    ensureSummaryCoverage(summary, evidence);
   }
   return sanitizeResearchData({
     sources,

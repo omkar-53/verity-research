@@ -225,7 +225,7 @@ export function aiClient(env, recordUsage = async () => {}) {
     synthesize: (input) =>
       generate(
         z.object({ statements: z.array(z.object({ index: z.number().int(), text: text })).max(5) }),
-        'Write a concise structured research summary from verified evidence. Return up to five nonredundant sentences ordered by importance, each grounded in exactly one indexed finding. Preserve disagreements, populations, uncertainty and null results. Put the supporting index only in the index field; do not add bracketed numbers or citation markers to the sentence text.',
+        'Write a concise research summary from verified evidence. Return up to five sentences, each grounded in exactly one finding. Include at least one sentence for every stance present, especially contradictory and inconclusive findings. Never say "always", "consistently" or imply consensus when findings disagree. Preserve study populations, uncertainty and null results. Put the supporting index only in the index field; do not add bracketed numbers or citation markers to the sentence text.',
         input,
       ),
     verify: (input) =>

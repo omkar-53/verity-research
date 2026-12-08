@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiClient } from '../server/ai.mjs';
-import { rankTextChunks, rerankChunks, sanitizeResearchText, selectPassagesForIndex, verifiedFindings } from '../server/pipeline.mjs';
+import { embeddingFallbackMessage, ensureSummaryCoverage, rankTextChunks, rerankChunks, sanitizeResearchText, selectPassagesForIndex, verifiedFindings } from '../server/pipeline.mjs';
 import { modelUsage, summarizeUsage } from '../server/usage.mjs';
 
 const plan = {
@@ -24,6 +24,25 @@ test('research text replaces invalid lone Unicode surrogates before Postgres JSO
   const cleaned = sanitizeResearchText('valid emoji 😀 and broken ' + String.fromCharCode(0xd800) + String.fromCharCode(0));
   assert.equal(cleaned, 'valid emoji 😀 and broken ��');
   assert.doesNotMatch(JSON.stringify({ text: cleaned }), /\\ud800|\\u0000/i);
+});
+
+test('research summary includes every stance found in verified evidence', () => {
+  const evidence = [
+    { id: 1, stance: 'supports', finding: 'Spaced practice improved recall.' },
+    { id: 2, stance: 'contradicts', finding: 'One study found no improvement in recall.' },
+  ];
+  const summary = [{ text: 'Spaced practice improved recall.', evidenceId: 1 }];
+  assert.deepEqual(ensureSummaryCoverage(summary, evidence), [
+    { text: 'Spaced practice improved recall.', evidenceId: 1 },
+    { text: 'One study found no improvement in recall.', evidenceId: 2 },
+  ]);
+});
+
+test('Gemini embedding quota errors become a clear user-facing fallback message', () => {
+  const message = embeddingFallbackMessage(Error('Embedding request failed (HTTP 429); provider quota exceeded'));
+  assert.match(message, /API quota or rate limit/);
+  assert.match(message, /used text search/);
+  assert.doesNotMatch(message, /googleapis|quotaMetric|provider quota exceeded/);
 });
 
 test('embedding shortlist favors claim-relevant passages while covering distinct papers', () => {
