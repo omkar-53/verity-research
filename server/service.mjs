@@ -9,6 +9,7 @@ import { pipeline } from './pipeline.mjs';
 import { discover } from './search.mjs';
 import { readFile } from 'node:fs/promises';
 import { summarizeUsage } from './usage.mjs';
+import { createRateLimiter } from './rate-limit.mjs';
 
 const scrypt = promisify(derive);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -141,6 +142,9 @@ export async function createService(env) {
   timer.unref();
   const app = express();
   app.disable('x-powered-by');
+  // Render terminates TLS at one trusted proxy hop. This makes req.ip reflect
+  // the visitor instead of Render's shared proxy address.
+  app.set('trust proxy', 1);
   app.get('/health', async (_req, res) => {
     try {
       await db.query('SELECT 1');
@@ -151,19 +155,21 @@ export async function createService(env) {
   });
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (
-      !['GET', 'HEAD'].includes(req.method) &&
-      req.headers.origin &&
-      new URL(req.headers.origin).host !== req.headers.host
-    )
-      return res.status(403).json({ error: 'Invalid request origin.' });
+    if (!['GET', 'HEAD'].includes(req.method) && req.headers.origin) {
+      try {
+        if (new URL(req.headers.origin).host !== req.headers.host)
+          return res.status(403).json({ error: 'Invalid request origin.' });
+      } catch {
+        return res.status(403).json({ error: 'Invalid request origin.' });
+      }
+    }
     next();
   });
   app.use(express.json({ limit: '18mb' }));
   const cookieOptions = {
     httpOnly: true,
     sameSite: 'strict',
-    secure: env.COOKIE_SECURE === 'true',
+    secure: env.NODE_ENV === 'production' || env.COOKIE_SECURE === 'true',
     maxAge: 30 * 86400000,
     path: '/',
   };
@@ -196,7 +202,28 @@ export async function createService(env) {
     next();
   });
   app.get('/account', (req, res) => res.json(req.user));
-  app.post('/account/register', async (req, res) => {
+  const loginLimit = createRateLimiter({
+    limit: 8,
+    windowMs: 15 * 60 * 1000,
+    key: (req) => `${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}`,
+  });
+  const registerLimit = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
+  const planLimit = createRateLimiter({
+    limit: 12,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => (req.user.email ? `account:${req.user.id}` : `guest:${req.ip}`),
+  });
+  const searchLimit = createRateLimiter({
+    limit: 30,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => (req.user.email ? `account:${req.user.id}` : `guest:${req.ip}`),
+  });
+  const researchLimit = createRateLimiter({
+    limit: 6,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => (req.user.email ? `account:${req.user.id}` : `guest:${req.ip}`),
+  });
+  app.post('/account/register', registerLimit, async (req, res) => {
     if (req.user.email) throw fail(409, 'This workspace already has an account.');
     const { email, password } = account.parse(req.body);
     const salt = randomBytes(16).toString('hex'),
@@ -215,12 +242,7 @@ export async function createService(env) {
     await issue(res, req.user.id);
     res.json({ id: req.user.id, email });
   });
-  const failures = new Map();
-  app.post('/account/login', async (req, res) => {
-    const address = req.socket.remoteAddress;
-    const recent = (failures.get(address) || []).filter((t) => Date.now() - t < 60000);
-    if (recent.length >= 12) throw fail(429, 'Too many sign-in attempts. Try again in one minute.');
-    failures.set(address, [...recent, Date.now()]);
+  app.post('/account/login', loginLimit, async (req, res) => {
     const { email, password } = account.parse(req.body);
     const {
       rows: [user],
@@ -230,7 +252,6 @@ export async function createService(env) {
     if (!user || !timingSafeEqual(actual, Buffer.from(digest, 'hex')))
       throw fail(401, 'Incorrect email or password.');
     if (req.token) await db.query('DELETE FROM logins WHERE token=$1', [req.token]);
-    failures.delete(address);
     await issue(res, user.id);
     res.json({ id: user.id, email });
   });
@@ -238,7 +259,7 @@ export async function createService(env) {
     if (req.token) await db.query('DELETE FROM logins WHERE token=$1', [req.token]);
     res.clearCookie('verity_session', { path: '/' }).json({ ok: true });
   });
-  app.post('/search', async (req, res) => {
+  app.post('/search', searchLimit, async (req, res) => {
     const { query } = z.object({ query: z.string().trim().min(3).max(240) }).parse(req.body);
     res.json(await discover(query, env));
   });
@@ -253,7 +274,7 @@ export async function createService(env) {
     if (!item) throw fail(404, 'Passage unavailable.');
     res.json(item);
   });
-  app.post('/plan', async (req, res) => {
+  app.post('/plan', planLimit, async (req, res) => {
     const { claim } = plan.pick({ claim: true }).parse(req.body);
     const usage = [];
     const ai = aiClient(env, async (event) => { usage.push(event); });
@@ -278,7 +299,7 @@ export async function createService(env) {
     );
     res.json(result.rows.map((x) => x.report));
   });
-  app.post('/research', async (req, res) => {
+  app.post('/research', researchLimit, async (req, res) => {
     const input =
       Object.keys(req.body || {}).length === 1 && typeof req.body?.claim === 'string'
         ? {
@@ -386,7 +407,7 @@ export async function createService(env) {
     );
     res.json(result.rows[0]?.report || req.record.report);
   });
-  app.post('/research/:id/retry', async (req, res) => {
+  app.post('/research/:id/retry', researchLimit, async (req, res) => {
     const run = randomUUID();
     const result = await db.query(
       "UPDATE investigations SET run=$2, report=(report-'error') || $3::jsonb WHERE run=$1 AND report->>'status'='failed' RETURNING report",

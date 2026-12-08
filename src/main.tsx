@@ -174,7 +174,7 @@ function App() {
           </a>)}
         </nav>
       </div>
-      <button className="sidebar-footer" style={{background:'transparent',borderInline:0,borderBottom:0,textAlign:'left'}} onClick={()=>setAccountOpen(true)}><span className="workspace-avatar"><FlaskConical size={18} /></span><div><strong>Personal workspace</strong><small>{account?.email || 'Guest · sign in or register'}</small></div></button>
+      <button className="sidebar-footer" aria-label={account?.email ? 'Manage signed-in account' : 'Sign in or create an account'} style={{background:'transparent',borderInline:0,borderBottom:0,textAlign:'left'}} onClick={()=>setAccountOpen(true)}><span className="workspace-avatar"><FlaskConical size={18} /></span><div><strong>{account ? account.email ? 'Signed in' : 'Guest workspace' : 'Checking account…'}</strong><small>{account?.email || (account ? 'Sign in or create account' : 'Loading saved research')}</small></div></button>
     </aside>
     <div className="workspace">
       <header className="topbar">
