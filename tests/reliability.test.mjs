@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiClient } from '../server/ai.mjs';
-import { rankTextChunks, rerankChunks, selectPassagesForIndex, verifiedFindings } from '../server/pipeline.mjs';
+import { rankTextChunks, rerankChunks, sanitizeResearchText, selectPassagesForIndex, verifiedFindings } from '../server/pipeline.mjs';
 import { modelUsage, summarizeUsage } from '../server/usage.mjs';
 
 const plan = {
@@ -18,6 +18,12 @@ test('text retrieval keeps relevant passages available when embeddings are limit
     { id: 3, source_id: 'b', title: 'Pair programming study', content: 'Developers worked in pairs.' },
   ];
   assert.deepEqual(rankTextChunks(archive, ['Does pair programming improve code quality compared with solo programming?']).map(({ id }) => id), [2, 1, 3]);
+});
+
+test('research text replaces invalid lone Unicode surrogates before Postgres JSON writes', () => {
+  const cleaned = sanitizeResearchText('valid emoji 😀 and broken ' + String.fromCharCode(0xd800));
+  assert.equal(cleaned, 'valid emoji 😀 and broken �');
+  assert.doesNotMatch(JSON.stringify({ text: cleaned }), /\\ud800/i);
 });
 
 test('embedding shortlist favors claim-relevant passages while covering distinct papers', () => {

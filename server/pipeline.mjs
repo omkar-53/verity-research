@@ -3,6 +3,21 @@ import he from 'he';
 import { aiClient } from './ai.mjs';
 import { arxivIdFromLink, discover } from './search.mjs';
 
+export function sanitizeResearchText(value) {
+  return Array.from(value, (character) => {
+    const code = character.codePointAt(0);
+    return code >= 0xd800 && code <= 0xdfff ? '\uFFFD' : character;
+  }).join('');
+}
+
+function sanitizeResearchData(value) {
+  if (typeof value === 'string') return sanitizeResearchText(value);
+  if (Array.isArray(value)) return value.map(sanitizeResearchData);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [sanitizeResearchText(key), sanitizeResearchData(item)]));
+  return value;
+}
+
 async function boundedFetch(url, options = {}, maxBytes = 4_000_000) {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(12_000), redirect: 'follow' });
   if (!response.ok || !response.body) return null;
@@ -369,7 +384,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
   const {
     rows: [checkpoint],
   } = await db.query('SELECT documents FROM research_inputs WHERE run=$1', [jobId]);
-  const documents = checkpoint?.documents || (await collectDocuments(plan, uploads, env));
+  const documents = sanitizeResearchData(checkpoint?.documents || (await collectDocuments(plan, uploads, env)));
   if (!checkpoint)
     await db.query('INSERT INTO research_inputs VALUES($1,$2) ON CONFLICT DO NOTHING', [
       jobId,
@@ -482,7 +497,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     if (!summary.length)
       warnings.push('The synopsis did not pass citation review. Verified findings are shown directly.');
   }
-  return {
+  return sanitizeResearchData({
     sources,
     evidence,
     summary,
@@ -514,5 +529,5 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       version: 'hybrid-rag-2',
       query: plan.query,
     },
-  };
+  });
 }
