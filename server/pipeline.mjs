@@ -436,7 +436,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       );
     candidates = vectors ? await rankChunks(db, jobId, archive, vectors.slice(archive.length), [
       plan.claim, ...plan.questions,
-    ], 14) : rankTextChunks(archive, [plan.claim, ...plan.questions]);
+    ], 40) : rankTextChunks(archive, [plan.claim, ...plan.questions]);
   }
   if (candidates.length > 1) await stage('reading', 'Reranking retrieved passages');
   const { passages: ranked, method: ranking } = await rerankChunks(ai, plan, candidates, warnings);
