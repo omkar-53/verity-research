@@ -115,13 +115,6 @@ export async function verifiedFindings(ai, plan, ranked) {
       for (const index of retry.accepted)
         if (rejected[index] !== undefined) safe.add(rejected[index]);
     }
-    if (batch.some((p) => p.title.startsWith('Synthetic QA fixture:')))
-      console.log('Synthetic citation trace', JSON.stringify({
-        proposed: result.findings.map(({ finding, quote, stance }) => ({ finding, quote, stance })),
-        candidates: candidates.map(({ finding, quote, stance }) => ({ finding, quote, stance })),
-        accepted,
-        recovered: [...safe].filter((index) => !accepted.includes(index)),
-      }));
     for (const k of safe) {
       const f = candidates[k];
       if (!f) continue;
@@ -361,7 +354,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       });
       for (const i of new Set(checked.accepted))
         if (anchored[i])
-          summary.push({ text: anchored[i].text, evidenceId: evidence[anchored[i].index].id });
+          summary.push({ text: anchored[i].text.replace(/\s*\[\d+\]/g, ''), evidenceId: evidence[anchored[i].index].id });
     }
     if (!summary.length)
       warnings.push('The synopsis did not pass citation review. Verified findings are shown directly.');

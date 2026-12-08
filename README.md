@@ -1,5 +1,7 @@
 # Verity
 
+[Live demo](https://verity-research-us.onrender.com/) · [Hosted verification](docs/hosted-verification-2026-12-08.md)
+
 ## Hosted student demo
 
 The database is a Neon project with pgvector enabled. The hosted app uses Gemini for generation and `gemini-embedding-001` for retrieval embeddings, so it does not need Ollama. Configure `DATABASE_URL`, `GEMINI_API_KEY`, and optionally `OPENALEX_API_KEY` and `SERPAPI_API_KEY` as private Render environment variables. If Gemini embeddings reach quota, retrieval falls back to text ranking followed by model reranking and citation review. Research jobs now use a leased PostgreSQL queue in the same Neon database.
