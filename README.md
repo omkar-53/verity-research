@@ -34,8 +34,11 @@ Open the local address printed by Vite. Keep `.env` private; it is ignored by Gi
 
 ```sh
 npm test
+npm run test:e2e
 npm run build
 ```
+
+The Playwright smoke tests check claim-form validation and the research-library route in a real browser. They use the live demo by default; set `PLAYWRIGHT_BASE_URL` to test another running instance.
 
 ## Main tools
 
