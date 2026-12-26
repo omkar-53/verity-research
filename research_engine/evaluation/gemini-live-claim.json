@@ -1,0 +1,45 @@
+{
+  "claim": "Sleep deprivation impairs memory consolidation.",
+  "model": "gemini-3.6-flash",
+  "papers": 20,
+  "passages_reviewed": 5,
+  "proposed": 2,
+  "exact_quote_candidates": 2,
+  "accepted": [
+    {
+      "passage_id": "https://openalex.org/W7135293462:0:1",
+      "quote": "We found that sleep deprivation from 0-5 h after training for this task impaired memory consolidation for contextual fear conditioning whereas sleep deprivation from 5-10 h after training had no effect.",
+      "finding": "In mice, sleep deprivation during the 0-5 hour period after training impaired memory consolidation for contextual fear conditioning, whereas sleep deprivation 5-10 hours post-training had no such effect.",
+      "stance": "supports",
+      "limitation": "Study conducted in mice using fear conditioning tasks; time-sensitivity may vary across species and memory types.",
+      "source_url": "https://doi.org/10.1101/lm.48803"
+    },
+    {
+      "passage_id": "https://openalex.org/W3092583595:0:1",
+      "quote": "Using this approach, we show for the first time that six hours of sleep deprivation attenuates the acquisition, consolidation, and retrieval of object-location memories in mice.",
+      "finding": "A 6-hour period of sleep deprivation in mice attenuated the consolidation of object-location memories.",
+      "stance": "supports",
+      "limitation": "Study evaluated in a mouse model using an Object Location Memory task.",
+      "source_url": "https://doi.org/10.1016/j.nlm.2020.107326"
+    }
+  ],
+  "verdict": "SUPPORTED",
+  "usage": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 1288,
+      "outputTokens": 265,
+      "thinkingTokens": 1034
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 340,
+      "outputTokens": 19,
+      "thinkingTokens": 345
+    }
+  ],
+  "elapsed_ms": 221010,
+  "limitation": "Small live sample without independently labelled verdict or citation entailment."
+}

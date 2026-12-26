@@ -1,0 +1,122 @@
+{
+  "dataset": "SciFact dev, first claims by SHA256 ID",
+  "cases": [
+    {
+      "claim_id": 636,
+      "gold_sentence_quote_matches": 0,
+      "claim": "Inositol lipid 3-phosphatase PTEN converts Ptdlns(3,4)P 2 into phosphatidylinositol 4-phosphate.",
+      "expected": "SUPPORTED",
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "proposed": 1,
+      "exact_quote_candidates": 0,
+      "accepted": 0,
+      "elapsed_ms": 49788
+    },
+    {
+      "claim_id": 327,
+      "gold_sentence_quote_matches": 0,
+      "claim": "Deletion of \u03b1v\u03b28 does not result in a spontaneous inflammatory phenotype.",
+      "expected": "SUPPORTED",
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "proposed": 1,
+      "exact_quote_candidates": 1,
+      "accepted": 0,
+      "elapsed_ms": 66557
+    },
+    {
+      "claim_id": 51,
+      "gold_sentence_quote_matches": 1,
+      "claim": "ALDH1 expression is associated with better breast cancer outcomes.",
+      "expected": "CONTRADICTED",
+      "predicted": "CONTRADICTED",
+      "proposed": 1,
+      "exact_quote_candidates": 1,
+      "accepted": 1,
+      "elapsed_ms": 98663
+    },
+    {
+      "claim_id": 1110,
+      "gold_sentence_quote_matches": 0,
+      "claim": "Suboptimal nutrition is not predictive of chronic disease",
+      "expected": "CONTRADICTED",
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "proposed": 0,
+      "exact_quote_candidates": 0,
+      "accepted": 0,
+      "elapsed_ms": 61016
+    },
+    {
+      "claim_id": 549,
+      "gold_sentence_quote_matches": 1,
+      "claim": "IRG1 has antiviral effects against neurotropic viruses.",
+      "expected": "SUPPORTED",
+      "predicted": "SUPPORTED",
+      "proposed": 1,
+      "exact_quote_candidates": 1,
+      "accepted": 1,
+      "elapsed_ms": 56831
+    }
+  ],
+  "accuracy": 0.4,
+  "accepted_citations": 2,
+  "gold_sentence_quote_match_rate": 1.0,
+  "usage": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 2343,
+      "outputTokens": 142,
+      "thinkingTokens": 909
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 1737,
+      "outputTokens": 123,
+      "thinkingTokens": 515
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 183,
+      "outputTokens": 5,
+      "thinkingTokens": 1027
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 2327,
+      "outputTokens": 125,
+      "thinkingTokens": 495
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 182,
+      "outputTokens": 6,
+      "thinkingTokens": 302
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 2141,
+      "outputTokens": 9,
+      "thinkingTokens": 402
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 1717,
+      "outputTokens": 131,
+      "thinkingTokens": 499
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "inputTokens": 212,
+      "outputTokens": 6,
+      "thinkingTokens": 210
+    }
+  ],
+  "limitation": "Only SUPPORT and CONTRADICT claims; abstention calibration requires negative examples."
+}

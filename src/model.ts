@@ -92,8 +92,10 @@ export interface Session extends Plan {
     abstractPassages?: number;
     passagesBeforeCap?: number;
     passagesAfterCap?: number;
+    lexicallySearchable?: number;
+    embedded?: number;
     candidates?: number;
-    ranking?: 'hybrid' | 'model' | 'hybrid-fallback';
+    ranking?: 'hybrid' | 'model' | 'hybrid-fallback' | 'lexical';
     retrieved: number[];
     verified: number;
     proposed: number;

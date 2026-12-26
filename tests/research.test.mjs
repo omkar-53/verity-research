@@ -55,8 +55,11 @@ test('spaced-practice discovery uses a small set of common research synonyms', (
     'spaced practice versus cramming and long-term recall',
     'distributed practice versus cramming and long-term recall',
     'spaced practice versus massed practice and long-term recall',
+    'spaced practice versus cramming and long-term memory retention',
   ]);
-  assert.deepEqual(searchQueries('pair programming and code quality'), ['pair programming and code quality']);
+  assert.deepEqual(searchQueries('pair programming and code quality'), [
+    'pair programming and code quality', 'collaborative programming and code quality', 'pair programming and software quality',
+  ]);
 });
 
 test('discovery records expanded scholarly query variants without spending Scholar calls', async () => {

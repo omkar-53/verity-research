@@ -1,0 +1,35 @@
+[
+  {
+    "query": "sleep deprivation memory recall",
+    "returned": 20,
+    "with_abstract": 14,
+    "titles": [
+      "Role of Adenosine A1 Receptor in Sleep Deprivation-Induced Neuroinflammation: Insights on Rapid Eye Movement Sleep and Fear Extinction Memory Recall in Rats",
+      "The retroactive action of the deprivation of paradoxical sleep on the recall and retention of memory traces for active avoidance",
+      "The role of sleep and sleep deprivation in consolidating fear memories"
+    ],
+    "elapsed_ms": 1388
+  },
+  {
+    "query": "remote work employee productivity",
+    "returned": 20,
+    "with_abstract": 18,
+    "titles": [
+      "Remote work, employee productivity and innovation: the moderating roles of knowledge sharing and digital business intensity",
+      "The Impact of Remote Work on Employee Engagement and Productivity",
+      "Impact of Remote Work on Employee Productivity"
+    ],
+    "elapsed_ms": 1956
+  },
+  {
+    "query": "electric vehicle lifecycle greenhouse gas emissions",
+    "returned": 20,
+    "with_abstract": 17,
+    "titles": [
+      "The size and range effect: lifecycle greenhouse gas emissions of electric vehicles",
+      "Review of Recent Lifecycle Assessments of Energy and Greenhouse Gas Emissions for Electric Vehicles",
+      "Resources, energy, and lifecycle greenhouse gas emission aspects of electric vehicles"
+    ],
+    "elapsed_ms": 1141
+  }
+]

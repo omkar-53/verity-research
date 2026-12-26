@@ -4,3 +4,7 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+__pycache__/
+*.py[cod]
+research_engine/.venv/
+.pytest_cache/

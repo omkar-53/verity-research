@@ -161,7 +161,7 @@ export function chunksFor(passages) {
     }
     if (buffer.trim()) chunks.push({ location: passage.location, text: buffer.trim() });
   }
-  return chunks.filter((p) => p.text.length >= 35).slice(0, 90);
+  return chunks.filter((p) => p.text.length >= 35);
 }
 
 // Keep the complete local context available to the verifier when a proposed quote
@@ -316,14 +316,14 @@ export function selectPassagesForIndex(rows, plan, limit) {
   return selected;
 }
 
-export async function rankChunks(db, jobId, archive, queryVectors, queries, limit = 40) {
+export async function rankChunks(db, jobId, archive, queryVectors, queries, indexedIds, limit = 40) {
   const scores = new Map();
   for (const [i, query] of queries.entries()) {
     const result = await db.query(
       `WITH ranked AS (SELECT id,row_number() OVER(ORDER BY embedding <=> $2::vector,id) AS semantic,
       row_number() OVER(ORDER BY ts_rank_cd(to_tsvector('english',content),to_tsquery('english', nullif(array_to_string(tsvector_to_array(to_tsvector('english',$3)), ' | '),''))) DESC,id) AS lexical
-      FROM chunks WHERE job=$1 AND id <= $4) SELECT id,(1.0/(30+semantic)+1.0/(30+lexical)) AS score FROM ranked ORDER BY score DESC LIMIT 16`,
-      [jobId, JSON.stringify(queryVectors[i]), query, archive.length],
+      FROM chunks WHERE job=$1 AND id=ANY($4::int[])) SELECT id,(1.0/(30+semantic)+1.0/(30+lexical)) AS score FROM ranked ORDER BY score DESC LIMIT 16`,
+      [jobId, JSON.stringify(queryVectors[i]), query, indexedIds],
     );
     for (const row of result.rows) scores.set(row.id, (scores.get(row.id) || 0) + Number(row.score));
   }
@@ -345,6 +345,20 @@ export function rankTextChunks(archive, queries, limit = 40) {
     .sort((a, b) => b.score - a.score || a.passage.id - b.passage.id)
     .map(({ passage }) => passage);
   return diversifyBySource(sorted, limit, 2);
+}
+
+export function fuseRankedCandidates(rankedLists, limit = 40) {
+  const scores = new Map();
+  for (const list of rankedLists) {
+    list.forEach((passage, index) => {
+      const id = passage.source_id + ':' + passage.id;
+      scores.set(id, (scores.get(id) || 0) + 1 / (30 + index + 1));
+    });
+  }
+  const firstById = new Map(rankedLists.flat().map((passage) => [passage.source_id + ':' + passage.id, passage]));
+  return diversifyBySource([...scores]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => firstById.get(id)), limit, 2);
 }
 
 export async function rerankChunks(ai, plan, candidates, warnings) {
@@ -374,7 +388,7 @@ async function collectDocuments(plan, uploads, env) {
   let discovery = { providerCounts: {}, recordsReturned: 0, uniqueSources: 0 };
   if (plan.searchOnline) {
     try {
-      const result = await discover(plan.query, env);
+      const result = await discover(plan.query, env, undefined, plan.questions);
       sources = result.sources;
       discovery = result.discovery || discovery;
       warnings.push(...result.warnings);
@@ -447,10 +461,10 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     : 160;
   const selected = selectPassagesForIndex(rows, plan, passageLimit);
   if (rows.length > selected.length)
-    warnings.push('Passage indexing capped at ' + passageLimit + ' chunks across the retrieved sources.');
+    warnings.push('Semantic embedding used ' + selected.length + ' of ' + rows.length + ' chunks. All collected chunks remained in lexical search.');
   const metadata = sources.filter((s) => s.access === 'metadata').length;
   if (metadata) warnings.push(metadata + ' publications provided metadata only.');
-  const archive = selected.map((p, i) => ({
+  const archive = rows.map((p, i) => ({
     id: i + 1,
     source_id: p.source.id,
     title: p.source.title,
@@ -458,19 +472,22 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     content: p.text,
     access: p.source.access,
   }));
+  const rowIds = new Map(rows.map((passage, index) => [passage, index + 1]));
+  const selectedIds = selected.map((passage) => rowIds.get(passage));
+  const selectedArchive = selectedIds.map((id) => archive[id - 1]);
   let candidates = [];
   let embeddingStatus = archive.length ? 'active' : 'not-needed';
   let embeddingWarning;
   if (archive.length) {
     let vectors;
     try {
-      vectors = await ai.embed([...archive.map((p) => p.content), plan.claim, ...plan.questions]);
+      vectors = await ai.embed([...selectedArchive.map((p) => p.content), plan.claim, ...plan.questions]);
     } catch (error) {
       embeddingStatus = 'text-fallback';
       embeddingWarning = error.message;
       warnings.push(embeddingFallbackMessage(error));
     }
-    for (const row of archive)
+    for (const [index, row] of selectedArchive.entries())
       await db.query(
         'INSERT INTO chunks(job,id,source_id,title,location,content,embedding) VALUES($1,$2,$3,$4,$5,$6,$7::vector) ON CONFLICT(job,id) DO UPDATE SET source_id=excluded.source_id,title=excluded.title,location=excluded.location,content=excluded.content,embedding=excluded.embedding',
         [
@@ -480,12 +497,17 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
           row.title,
           row.location,
           row.content,
-          vectors ? JSON.stringify(vectors[row.id - 1]) : null,
+          vectors ? JSON.stringify(vectors[index]) : null,
         ],
       );
-    candidates = vectors ? await rankChunks(db, jobId, archive, vectors.slice(archive.length), [
-      plan.claim, ...plan.questions,
-    ], 40) : rankTextChunks(archive, [plan.claim, ...plan.questions]);
+    const lexicalCandidates = rankTextChunks(archive, [plan.claim, ...plan.questions], 40);
+    let semanticCandidates = [];
+    if (vectors) {
+      semanticCandidates = await rankChunks(db, jobId, archive, vectors.slice(selectedArchive.length), [
+        plan.claim, ...plan.questions,
+      ], selectedIds, 40);
+    }
+    candidates = fuseRankedCandidates([semanticCandidates, lexicalCandidates], 40);
   }
   if (candidates.length > 1) await stage('reading', 'Reranking retrieved passages');
   const { passages: ranked, method: ranking } = await rerankChunks(ai, plan, candidates, warnings);
@@ -495,7 +517,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
     warnings.push('No finding passed passage matching and citation review. The report abstains.');
   const summary = [];
   if (!evidence.length)
-    summary.push({ text: `${archive.length} passages were indexed and ${ranked.length} were reviewed, but no proposed finding passed citation review. The available material does not establish the claim.` });
+    summary.push({ text: `${archive.length} passages were searched and ${ranked.length} were reviewed, but no proposed finding passed citation review. The available material does not establish the claim.` });
   if (evidence.length) {
     await stage('reading', 'Writing and verifying the cited report');
     const draft = await ai.synthesize({
@@ -541,7 +563,9 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       embeddingProvider: ai.embeddingProvider ?? ai.provider,
       embeddingStatus,
       embeddingWarning,
-      indexed: archive.length,
+      indexed: selectedArchive.length,
+      lexicallySearchable: archive.length,
+      embedded: embeddingStatus === 'active' ? selectedArchive.length : 0,
       discoveredSources: sources.length,
       recordsReturned: discovery.recordsReturned ?? sources.length,
       uniqueSourcesAfterDeduplication: discovery.uniqueSources ?? sources.length,
@@ -558,7 +582,7 @@ export async function pipeline({ db, jobId, plan, uploads, env, stage, ai = aiCl
       verified: evidence.length,
       elapsedMs: Date.now() - started,
       ...ai.metrics,
-      version: 'hybrid-rag-2',
+      version: 'hybrid-rag-3',
       query: plan.query,
     },
   });

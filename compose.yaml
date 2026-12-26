@@ -1,5 +1,12 @@
 name: verity-research
 services:
+  python-engine:
+    profiles: ["python"]
+    build: ./research_engine
+    environment:
+      PYTHON_ENGINE_TOKEN: ${PYTHON_ENGINE_TOKEN:-}
+      ENGINE_EMBEDDINGS: ${ENGINE_EMBEDDINGS:-off}
+      ENGINE_EMBEDDING_MODEL: ${ENGINE_EMBEDDING_MODEL:-gemini-embedding-001}
   db:
     image: pgvector/pgvector:pg17
     environment:

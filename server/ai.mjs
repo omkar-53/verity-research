@@ -27,16 +27,19 @@ const proposal = z.object({
 const analysisSchema = z.object({ findings: z.array(proposal).max(8) });
 const verificationSchema = z.object({ accepted: z.array(z.number().int()) });
 
-export function aiClient(env, recordUsage = async () => {}) {
+export function aiClient(env, recordUsage = async () => {}, accountSettings = null) {
   const metrics = { calls: 0, inputTokens: 0, outputTokens: 0 };
   const local = (env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
-  const gemini = env.AI_PROVIDER === 'gemini' || (!env.AI_PROVIDER && !!env.GEMINI_API_KEY);
-  const model = gemini ? env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : env.OLLAMA_MODEL || 'gemma4:12b-mlx';
-  const embeddingProvider = env.EMBEDDING_PROVIDER || (gemini ? 'gemini' : 'ollama');
+  const selectedProvider = accountSettings?.provider || env.AI_PROVIDER;
+  const serviceGemini = env.AI_PROVIDER === 'gemini' || (!env.AI_PROVIDER && !!env.GEMINI_API_KEY);
+  const gemini = selectedProvider === 'gemini' || (!accountSettings && !selectedProvider && !!env.GEMINI_API_KEY);
+  const compatible = ['openai', 'kimi', 'openrouter'].includes(selectedProvider);
+  const model = accountSettings?.model || (gemini ? env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : env.OLLAMA_MODEL || 'gemma4:12b-mlx');
+  const embeddingProvider = env.EMBEDDING_PROVIDER || (serviceGemini ? 'gemini' : 'ollama');
   const embeddingModel = env.EMBEDDING_MODEL || (embeddingProvider === 'openai'
     ? 'text-embedding-3-small'
     : embeddingProvider === 'gemini' ? 'gemini-embedding-001' : 'all-minilm');
-  const provider = gemini ? 'Gemini' : 'Ollama';
+  const provider = gemini ? 'Gemini' : compatible ? 'OpenAI-compatible' : 'Ollama';
 
   async function generate(schema, instruction, input, timeout = 240000) {
     const shape = z.toJSONSchema(schema);
@@ -51,11 +54,17 @@ export function aiClient(env, recordUsage = async () => {}) {
         ? 'https://generativelanguage.googleapis.com/v1beta/models/' +
           encodeURIComponent(model) +
           ':generateContent'
-        : local + '/api/chat';
+        : compatible
+          ? new URL('chat/completions', accountSettings.baseUrl.replace(/\/$/, '') + '/').href
+          : local + '/api/chat';
       const headers = { 'Content-Type': 'application/json' };
       if (gemini) {
-        if (!env.GEMINI_API_KEY) throw Error('Configure GEMINI_API_KEY to use Gemini.');
-        headers['x-goog-api-key'] = env.GEMINI_API_KEY;
+        const apiKey = accountSettings?.apiKey || env.GEMINI_API_KEY;
+        if (!apiKey) throw Error('Configure a Gemini API key in AI settings.');
+        headers['x-goog-api-key'] = apiKey;
+      } else if (compatible) {
+        if (!accountSettings?.apiKey) throw Error('Configure an API key in AI settings.');
+        headers.Authorization = 'Bearer ' + accountSettings.apiKey;
       }
       const body = gemini
         ? {
@@ -67,7 +76,17 @@ export function aiClient(env, recordUsage = async () => {}) {
               responseJsonSchema: shape,
             },
           }
-        : {
+        : compatible
+          ? {
+              model,
+              temperature: 0,
+              response_format: { type: 'json_object' },
+              messages: [
+                { role: 'system', content: system + '\nReturn JSON matching this schema: ' + JSON.stringify(shape) },
+                { role: 'user', content: prompt },
+              ],
+            }
+          : {
             model,
             stream: false,
             think: false,
@@ -95,15 +114,15 @@ export function aiClient(env, recordUsage = async () => {}) {
       }
       if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
-        const detail = response.status === 400 && typeof problem.error?.message === 'string'
-          ? problem.error.message.replaceAll(env.GEMINI_API_KEY || '\u0000', '[redacted]').slice(0, 260)
+        const detail = response.status === 400 && typeof problem.error?.message === 'string' && gemini
+          ? problem.error.message.replaceAll(accountSettings?.apiKey || env.GEMINI_API_KEY || '\u0000', '[redacted]').slice(0, 260)
           : '';
-        throw Error('The ' + (gemini ? 'Gemini' : 'Ollama') + ' model request failed (HTTP ' + response.status + ').' + (detail ? ' ' + detail : ' Check model availability and quota.'));
+        throw Error('The ' + provider + ' model request failed (HTTP ' + response.status + ').' + (detail ? ' ' + detail : ' Check model availability and quota.'));
       }
       const data = await response.json();
-      const inputTokens = data.usageMetadata?.promptTokenCount ?? data.prompt_eval_count ?? 0;
-      const outputTokens = data.usageMetadata?.candidatesTokenCount ?? data.eval_count ?? 0;
-      const thinkingTokens = data.usageMetadata?.thoughtsTokenCount ?? 0;
+      const inputTokens = data.usageMetadata?.promptTokenCount ?? data.usage?.prompt_tokens ?? data.prompt_eval_count ?? 0;
+      const outputTokens = data.usageMetadata?.candidatesTokenCount ?? data.usage?.completion_tokens ?? data.eval_count ?? 0;
+      const thinkingTokens = data.usageMetadata?.thoughtsTokenCount ?? data.usage?.completion_tokens_details?.reasoning_tokens ?? 0;
       metrics.calls++;
       metrics.inputTokens += inputTokens;
       metrics.outputTokens += outputTokens;
@@ -113,7 +132,10 @@ export function aiClient(env, recordUsage = async () => {}) {
             ?.filter((p) => !p.thought)
             .map((p) => p.text)
             .join('')
-        : data.message?.content;
+        : compatible ? (typeof data.choices?.[0]?.message?.content === 'string'
+          ? data.choices[0].message.content
+          : data.choices?.[0]?.message?.content?.map((part) => part.text || '').join(''))
+          : data.message?.content;
       try {
         return schema.parse(JSON.parse(output));
       } catch {
@@ -143,8 +165,9 @@ export function aiClient(env, recordUsage = async () => {}) {
           if (!env.OPENAI_API_KEY) throw Error('Configure OPENAI_API_KEY to use OpenAI embeddings.');
           headers.Authorization = 'Bearer ' + env.OPENAI_API_KEY;
         } else if (embeddingProvider === 'gemini') {
-          if (!env.GEMINI_API_KEY) throw Error('Configure GEMINI_API_KEY to use Gemini embeddings.');
-          headers['x-goog-api-key'] = env.GEMINI_API_KEY;
+          const apiKey = accountSettings?.provider === 'gemini' ? accountSettings.apiKey : env.GEMINI_API_KEY;
+          if (!apiKey) throw Error('Configure a Gemini API key to use Gemini embeddings.');
+          headers['x-goog-api-key'] = apiKey;
         }
         const body = openai
           ? { model: embeddingModel, input: batch, dimensions: 768, encoding_format: 'float' }
@@ -169,7 +192,7 @@ export function aiClient(env, recordUsage = async () => {}) {
               : response.status === 400 ? 'check model name, input size, and request format'
                 : 'provider error';
         const problem = await response.json().catch(() => ({}));
-        const detail = String(problem.error?.message || '').replaceAll(env.GEMINI_API_KEY || '\u0000', '[redacted]')
+        const detail = String(problem.error?.message || '').replaceAll(accountSettings?.apiKey || env.GEMINI_API_KEY || '\u0000', '[redacted]')
           .replaceAll(env.OPENAI_API_KEY || '\u0000', '[redacted]').replace(/\s+/g, ' ').slice(0, 220);
         throw Error('Embedding request failed (HTTP ' + response.status + '; ' + embeddingProvider + '/' + embeddingModel + '; ' + reason + ').' + (detail ? ' ' + detail : ''));
       }
@@ -197,6 +220,7 @@ export function aiClient(env, recordUsage = async () => {}) {
     embeddingProvider,
     provider,
     metrics,
+    test: async () => generate(z.object({ ok: z.boolean() }), 'Check connectivity. Return exactly an object with the boolean key ok set to true.', { check: 'connection' }, 60000),
     embed,
     plan: async (claim) => {
       const result = await generate(

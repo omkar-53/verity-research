@@ -1,0 +1,710 @@
+{
+  "dataset": "SciFact train",
+  "sample_size": 50,
+  "method": "BM25 top 5 documents, sentence-aware chunks up to 120 words, BM25 top 5 passages",
+  "mean_sentence_recall_at_5": 0.6296269841269841,
+  "any_gold_sentence_rate": 0.78,
+  "cases": [
+    {
+      "claim_id": 886,
+      "retrieved_documents": [
+        "6477536",
+        "9754530",
+        "9967265",
+        "8642784",
+        "37424881"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.5,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 286,
+      "retrieved_documents": [
+        "4709641",
+        "47018050",
+        "15347087",
+        "13717103",
+        "4347374"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 671,
+      "retrieved_documents": [
+        "5573975",
+        "25928548",
+        "40349336",
+        "2973910",
+        "22800314"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 245,
+      "retrieved_documents": [
+        "3430789",
+        "25104843",
+        "22547508",
+        "12209494",
+        "19132741"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 1392,
+      "retrieved_documents": [
+        "6766459",
+        "53211308",
+        "2266471",
+        "23126677",
+        "13290521"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 178,
+      "retrieved_documents": [
+        "17450673",
+        "37480103",
+        "16322674",
+        "5487448",
+        "13765757"
+      ],
+      "gold_sentences": 7,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 0.42857142857142855,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1391,
+      "retrieved_documents": [
+        "6766459",
+        "53211308",
+        "23126677",
+        "28704738",
+        "27167110"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 342,
+      "retrieved_documents": [
+        "19308127",
+        "23783727",
+        "5884524",
+        "7873737",
+        "44827480"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 1181,
+      "retrieved_documents": [
+        "3952288",
+        "301838",
+        "39128592",
+        "2734421",
+        "13989491"
+      ],
+      "gold_sentences": 9,
+      "covered_sentences": 7,
+      "sentence_recall_at_5": 0.7777777777777778,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1055,
+      "retrieved_documents": [
+        "13906581",
+        "36003142",
+        "24088502",
+        "3898784",
+        "3776162"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 55,
+      "retrieved_documents": [
+        "3973445",
+        "9899292",
+        "9752604",
+        "3419709",
+        "22036571"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 860,
+      "retrieved_documents": [
+        "16066726",
+        "5273056",
+        "3475317",
+        "38023457",
+        "8698857"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 356,
+      "retrieved_documents": [
+        "6144337",
+        "21439293",
+        "17023584",
+        "2506153",
+        "40323148"
+      ],
+      "gold_sentences": 4,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 0.5,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1234,
+      "retrieved_documents": [
+        "13905670",
+        "12443371",
+        "37762357",
+        "2647374",
+        "4449524"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1328,
+      "retrieved_documents": [
+        "34615397",
+        "3475317",
+        "16066726",
+        "1386103",
+        "33835579"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 0.6666666666666666,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 766,
+      "retrieved_documents": [
+        "11481946",
+        "5839365",
+        "583260",
+        "7552215",
+        "22534357"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 152,
+      "retrieved_documents": [
+        "15488881",
+        "38587347",
+        "38899659",
+        "15058155",
+        "21456232"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.5,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 394,
+      "retrieved_documents": [
+        "11360768",
+        "70455704",
+        "8842332",
+        "2425364",
+        "4550036"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 334,
+      "retrieved_documents": [
+        "25079962",
+        "46743299",
+        "8536018",
+        "7155555",
+        "2533768"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.3333333333333333,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 149,
+      "retrieved_documents": [
+        "6227220",
+        "40090058",
+        "31001322",
+        "56528795",
+        "2481032"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 500,
+      "retrieved_documents": [
+        "17930286",
+        "21274919",
+        "24865781",
+        "24285403",
+        "6191684"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 463,
+      "retrieved_documents": [
+        "21692235",
+        "1389264",
+        "13030852",
+        "25504006",
+        "21479575"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 367,
+      "retrieved_documents": [
+        "27099731",
+        "25612629",
+        "14831629",
+        "25691541",
+        "9967265"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.5,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 683,
+      "retrieved_documents": [
+        "9315213",
+        "970012",
+        "4890578",
+        "7373453",
+        "17421851"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 962,
+      "retrieved_documents": [
+        "935538",
+        "13931771",
+        "20018321",
+        "4306711",
+        "9091863"
+      ],
+      "gold_sentences": 5,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 0.4,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 570,
+      "retrieved_documents": [
+        "20333864",
+        "22975806",
+        "24249915",
+        "43385013",
+        "825728"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 584,
+      "retrieved_documents": [
+        "708425",
+        "14260013",
+        "29023309",
+        "43378932",
+        "20864487"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 305,
+      "retrieved_documents": [
+        "14797520",
+        "1354567",
+        "32275758",
+        "34559336",
+        "29788648"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 801,
+      "retrieved_documents": [
+        "22180793",
+        "7177329",
+        "36642096",
+        "17188921",
+        "23160444"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 290,
+      "retrieved_documents": [
+        "15048300",
+        "13625993",
+        "44586415",
+        "13843341",
+        "32969964"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 235,
+      "retrieved_documents": [
+        "4388470",
+        "7426741",
+        "12232678",
+        "17844478",
+        "15803282"
+      ],
+      "gold_sentences": 3,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 791,
+      "retrieved_documents": [
+        "23785605",
+        "14566771",
+        "15984735",
+        "8672737",
+        "38369817"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 39,
+      "retrieved_documents": [
+        "13497630",
+        "34198460",
+        "11109043",
+        "9997636",
+        "42150015"
+      ],
+      "gold_sentences": 5,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 0.4,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 331,
+      "retrieved_documents": [
+        "43048059",
+        "4452659",
+        "24384587",
+        "35231675",
+        "16090672"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 748,
+      "retrieved_documents": [
+        "11291348",
+        "3727986",
+        "3559136",
+        "4389394",
+        "25817686"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1040,
+      "retrieved_documents": [
+        "9451052",
+        "15778034",
+        "5966635",
+        "2817000",
+        "25254425"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 559,
+      "retrieved_documents": [
+        "30303335",
+        "8989616",
+        "17997584",
+        "10190778",
+        "25738896"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 1224,
+      "retrieved_documents": [
+        "21932050",
+        "30933307",
+        "26873988",
+        "25141908",
+        "26133404"
+      ],
+      "gold_sentences": 4,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.25,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1289,
+      "retrieved_documents": [
+        "21239672",
+        "27550580",
+        "29025270",
+        "28264919",
+        "32159283"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 445,
+      "retrieved_documents": [
+        "10015292",
+        "7583161",
+        "10165258",
+        "17271462",
+        "13116880"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.5,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1173,
+      "retrieved_documents": [
+        "7370282",
+        "8563659",
+        "12885341",
+        "2603304",
+        "6767271"
+      ],
+      "gold_sentences": 2,
+      "covered_sentences": 2,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 780,
+      "retrieved_documents": [
+        "8246922",
+        "24338780",
+        "40632104",
+        "7155555",
+        "7115651"
+      ],
+      "gold_sentences": 5,
+      "covered_sentences": 3,
+      "sentence_recall_at_5": 0.6,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 771,
+      "retrieved_documents": [
+        "15476777",
+        "2492146",
+        "7165938",
+        "20606520",
+        "9929089"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 109,
+      "retrieved_documents": [
+        "29381091",
+        "4319174",
+        "970012",
+        "32955023",
+        "43192375"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 156,
+      "retrieved_documents": [
+        "37549932",
+        "34439544",
+        "39424916",
+        "10218447",
+        "34436231"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 738,
+      "retrieved_documents": [
+        "4417558",
+        "6609935",
+        "16562534",
+        "3506723",
+        "29073751"
+      ],
+      "gold_sentences": 8,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 0.125,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 825,
+      "retrieved_documents": [
+        "15319019",
+        "2319305",
+        "6426919",
+        "25014337",
+        "641786"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 1159,
+      "retrieved_documents": [
+        "6841927",
+        "12584053",
+        "43220289",
+        "36033696",
+        "39264456"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 0,
+      "sentence_recall_at_5": 0.0,
+      "any_gold_sentence_at_5": false
+    },
+    {
+      "claim_id": 767,
+      "retrieved_documents": [
+        "2488880",
+        "33835579",
+        "29253460",
+        "20526907",
+        "15984735"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    },
+    {
+      "claim_id": 105,
+      "retrieved_documents": [
+        "36606083",
+        "25787749",
+        "164189",
+        "5223817",
+        "2841164"
+      ],
+      "gold_sentences": 1,
+      "covered_sentences": 1,
+      "sentence_recall_at_5": 1.0,
+      "any_gold_sentence_at_5": true
+    }
+  ],
+  "limitation": "Measures gold sentence coverage, not whether generated citations entail findings. Partial sentences crossing chunk boundaries do not count."
+}

@@ -18,7 +18,6 @@ export async function createResearchQueue(db, name, processRun) {
       ON CONFLICT(run) DO NOTHING`, [run, name]);
   }
   async function tick() {
-    if (closed || active) return;
     const { rows: [job] } = await db.query(`UPDATE research_jobs SET
       attempts=attempts+1, lease_until=now()+interval '90 seconds'
       WHERE run=(SELECT run FROM research_jobs WHERE queue_name=$1
@@ -27,30 +26,34 @@ export async function createResearchQueue(db, name, processRun) {
         ORDER BY available_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING run,attempts`, [name]);
     if (!job) return;
-    active = job.run;
     const heartbeat = setInterval(() => db.query(`UPDATE research_jobs SET
-      lease_until=now()+interval '90 seconds' WHERE run=$1 AND finished_at IS NULL`,
-      [job.run]).catch((error) => console.error('Research lease:', error.message)), 20000);
+      lease_until=now()+interval '90 seconds' WHERE run=$1 AND attempts=$2 AND finished_at IS NULL`,
+      [job.run, job.attempts]).catch((error) => console.error('Research lease:', error.message)), 20000);
     heartbeat.unref();
     try {
       await processRun(job.run, job.attempts);
-      await db.query('UPDATE research_jobs SET finished_at=now(),lease_until=NULL WHERE run=$1', [job.run]);
+      await db.query('UPDATE research_jobs SET finished_at=now(),lease_until=NULL WHERE run=$1 AND attempts=$2', [job.run, job.attempts]);
     } catch (error) {
       console.error('Research job:', error.message);
       await db.query(`UPDATE research_jobs SET lease_until=NULL,
         available_at=now()+interval '5 seconds',
-        finished_at=CASE WHEN attempts>=2 THEN now() ELSE NULL END WHERE run=$1`, [job.run]);
+        finished_at=CASE WHEN attempts>=2 THEN now() ELSE NULL END WHERE run=$1 AND attempts=$2`, [job.run, job.attempts]);
     } finally {
       clearInterval(heartbeat);
-      active = null;
     }
   }
-  const timer = setInterval(() => tick().catch((error) => console.error('Research queue:', error.message)), 2000);
+  function poll() {
+    if (closed || active) return;
+    active = tick()
+      .catch((error) => console.error('Research queue:', error.message))
+      .finally(() => { active = null; });
+  }
+  const timer = setInterval(poll, 2000);
   timer.unref();
-  await tick();
+  poll();
   return { name, enqueue, close: async () => {
     closed = true;
     clearInterval(timer);
-    while (active) await new Promise((resolve) => setTimeout(resolve, 100));
+    await active;
   } };
 }

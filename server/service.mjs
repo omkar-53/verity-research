@@ -11,6 +11,8 @@ import { readFile } from 'node:fs/promises';
 import { summarizeUsage } from './usage.mjs';
 import { createRateLimiter } from './rate-limit.mjs';
 import { isStrongPassword } from './password-policy.mjs';
+import { decryptAiSettings, encryptAiSettings, publicAiSettings, validateAiSettings } from './ai-settings.mjs';
+import { pythonEnabled, validatePythonConfiguration, pythonModelSettings, pythonPlan, pythonRequest, pythonUsage } from './python-client.mjs';
 
 const scrypt = promisify(derive);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -64,6 +66,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const schema = `
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS researchers(id uuid PRIMARY KEY,email text UNIQUE,password_hash text);
+CREATE TABLE IF NOT EXISTS researcher_ai_settings(owner uuid PRIMARY KEY REFERENCES researchers ON DELETE CASCADE, settings jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS logins(token text PRIMARY KEY, researcher uuid REFERENCES researchers,expires timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS investigations(id uuid PRIMARY KEY,owner uuid NOT NULL REFERENCES researchers,run uuid NOT NULL UNIQUE,
   report jsonb NOT NULL, uploads jsonb NOT NULL,created timestamptz DEFAULT now());
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS report_versions(id uuid, run uuid, saved timestamptz 
 
 export async function createService(env) {
   if (!env.DATABASE_URL) throw Error('Configure DATABASE_URL in .env.');
+  validatePythonConfiguration(env);
   const db = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 7000 });
   await db.query(schema);
   const queueName = env.RESEARCH_QUEUE_NAME || 'verity-pg-v1';
@@ -89,22 +93,41 @@ export async function createService(env) {
       if (!record || ['complete', 'failed'].includes(record.report.status)) return;
       async function update(patch) {
         const result = await db.query(
-          "UPDATE investigations SET report=report || $2::jsonb WHERE run=$1 AND report->>'status' NOT IN ('complete','failed') RETURNING report",
-          [run, JSON.stringify({ ...patch, updatedAt: new Date().toISOString() })],
+          "UPDATE investigations SET report=report || $2::jsonb WHERE run=$1 AND report->>'status' NOT IN ('complete','failed') AND EXISTS (SELECT 1 FROM research_jobs WHERE run=$1 AND attempts=$3 AND lease_until>now()) RETURNING report",
+          [run, JSON.stringify({ ...patch, updatedAt: new Date().toISOString() }), attempt],
         );
         if (!result.rowCount) throw Error('This run was stopped or superseded.');
         return result.rows[0].report;
       }
       try {
+        const accountSettings = await storedAiSettings(record.owner);
         const ai = aiClient(env, async (event) => {
           await db.query('INSERT INTO model_usage VALUES($1,$2,$3)', [record.id, run, event]);
-        });
+        }, accountSettings);
         let researchPlan = record.report;
         if (!researchPlan.questions.length) {
           await update({ status: 'queued', detail: 'Generating the research plan' });
-          researchPlan = await update({ ...(await ai.plan(researchPlan.claim)), planner: ai.model });
+          let planned;
+          if (pythonEnabled(env)) {
+            const result = await pythonPlan(env, researchPlan.claim, accountSettings);
+            planned = result.plan;
+            for (const event of result.usage)
+              await db.query('INSERT INTO model_usage VALUES($1,$2,$3)', [record.id, run, event]);
+          } else planned = await ai.plan(researchPlan.claim);
+          researchPlan = await update({ ...planned, planner: pythonEnabled(env) ? 'Python research planner' : ai.model });
         }
-        const output = await pipeline({
+        let output;
+        if (pythonEnabled(env)) {
+          await update({ status: 'reading', detail: 'Running the Python research engine' });
+          output = await pythonRequest(env, '/research', {
+            plan: researchPlan, uploads: record.uploads, openalexKey: env.OPENALEX_API_KEY || '',
+            serpapiKey: env.PYTHON_ENGINE_WEB_SEARCH === 'true' ? env.SERPAPI_API_KEY || '' : '',
+            settings: pythonModelSettings(env, accountSettings),
+          });
+          for (const event of pythonUsage(env, output.usage))
+            await db.query('INSERT INTO model_usage VALUES($1,$2,$3)', [record.id, run, event]);
+          delete output.usage;
+        } else output = await pipeline({
           db,
           jobId: run,
           plan: researchPlan,
@@ -117,14 +140,14 @@ export async function createService(env) {
         Object.assign(output.analysis, summarizeUsage(usage.map(({ event }) => event)));
         await update({ ...output, error: null, status: 'complete', detail: 'Citation review complete' });
       } catch (error) {
-        const needsRefinement = error.status === 422;
-        const last = needsRefinement || attempt >= 2;
+        const permanent = [401, 403, 422, 504].includes(error.status);
+        const last = permanent || attempt >= 2;
         await update({
           status: last ? 'failed' : 'queued',
           detail: last ? 'Investigation interrupted' : 'Retrying after an error',
           error: error.message,
         }).catch(() => {});
-        throw error;
+        if (!permanent) throw error;
       }
     });
   // Reconcile runs committed before an enqueue failed or before a deploy.
@@ -202,7 +225,41 @@ export async function createService(env) {
     req.user = { id, email: null };
     next();
   });
+  const aiTestLimit = createRateLimiter({
+    limit: 5,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => (req.user.email ? `account:${req.user.id}` : `guest:${req.ip}`),
+  });
   app.get('/account', (req, res) => res.json(req.user));
+  async function storedAiSettings(owner) {
+    const { rows: [row] } = await db.query('SELECT settings FROM researcher_ai_settings WHERE owner=$1', [owner]);
+    return row ? decryptAiSettings(row.settings, env.AI_SETTINGS_ENCRYPTION_KEY) : null;
+  }
+  app.get('/account/ai', async (req, res) => {
+    const { rows: [row] } = await db.query('SELECT settings FROM researcher_ai_settings WHERE owner=$1', [req.user.id]);
+    res.json(publicAiSettings(row?.settings));
+  });
+  app.put('/account/ai', async (req, res) => {
+    const current = await storedAiSettings(req.user.id);
+    const input = { ...req.body };
+    if (!input.apiKey && current?.provider === input.provider) input.apiKey = current.apiKey;
+    const settings = validateAiSettings(input);
+    const encrypted = encryptAiSettings(settings, env.AI_SETTINGS_ENCRYPTION_KEY);
+    await db.query(`INSERT INTO researcher_ai_settings(owner,settings,updated_at) VALUES($1,$2,now())
+      ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings,updated_at=now()`, [req.user.id, JSON.stringify(encrypted)]);
+    res.json(publicAiSettings(encrypted));
+  });
+  app.delete('/account/ai', async (req, res) => {
+    await db.query('DELETE FROM researcher_ai_settings WHERE owner=$1', [req.user.id]);
+    res.json(publicAiSettings(null));
+  });
+  app.post('/account/ai/test', aiTestLimit, async (req, res) => {
+    const settings = await storedAiSettings(req.user.id);
+    if (!settings) throw fail(400, 'Connect an AI provider first.');
+    const result = await aiClient(env, async () => {}, settings).test();
+    if (!result.ok) throw fail(502, 'The provider did not confirm the connection.');
+    res.json({ ok: true, provider: settings.provider, model: settings.model });
+  });
   const loginLimit = createRateLimiter({
     limit: 8,
     windowMs: 15 * 60 * 1000,
@@ -280,8 +337,14 @@ export async function createService(env) {
   app.post('/plan', planLimit, async (req, res) => {
     const { claim } = plan.pick({ claim: true }).parse(req.body);
     const usage = [];
-    const ai = aiClient(env, async (event) => { usage.push(event); });
-    const planned = await ai.plan(claim);
+    const accountSettings = await storedAiSettings(req.user.id);
+    const ai = aiClient(env, async (event) => { usage.push(event); }, accountSettings);
+    let planned;
+    if (pythonEnabled(env)) {
+      const result = await pythonPlan(env, claim, accountSettings);
+      planned = result.plan;
+      usage.push(...result.usage);
+    } else planned = await ai.plan(claim);
     const planId = randomUUID();
     await db.query('INSERT INTO research_plans (id,owner,claim,usage) VALUES($1,$2,$3,$4)', [
       planId, req.user.id, claim, JSON.stringify(usage),
@@ -292,7 +355,7 @@ export async function createService(env) {
       planId,
       searchOnline: true,
       attachments: [],
-      planner: ai.model,
+      planner: pythonEnabled(env) ? 'Python research planner' : ai.model,
     });
   });
   app.get('/research', async (req, res) => {

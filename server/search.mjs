@@ -14,13 +14,15 @@ export function searchQueries(query) {
     [/\bspaced repetition\b/i, 'spacing effect'],
     [/\bcramming\b/i, 'massed practice'],
     [/\blong-term recall\b/i, 'long-term memory retention'],
+    [/\bpair programming\b/i, 'collaborative programming'],
+    [/\bcode quality\b/i, 'software quality'],
   ];
   for (const [pattern, replacement] of equivalents) {
     if (pattern.test(query)) {
       const variant = query.replace(pattern, replacement).trim();
       if (!variants.includes(variant)) variants.push(variant);
     }
-    if (variants.length === 3) break;
+    if (variants.length === 5) break;
   }
   return variants;
 }
@@ -217,15 +219,18 @@ export function mergeSources(groups) {
       });
     }
   }
-  const additionalScholarWorks = sources.slice(16)
-    .filter((source) => source.discoveredBy.includes(scholarProvider)).slice(0, 6);
-  return [...sources.slice(0, 16), ...additionalScholarWorks].map(({ key, ...source }) => source);
+  const additionalScholarWorks = sources.slice(30)
+    .filter((source) => source.discoveredBy.includes(scholarProvider)).slice(0, 10);
+  return [...sources.slice(0, 30), ...additionalScholarWorks].map(({ key, ...source }) => source);
 }
 
 const searchProviders = { openAlex, crossref, googleScholar, lookupOpenAlexDois };
 
-export async function discover(query, env, providers = searchProviders) {
-  const queries = searchQueries(query);
+export async function discover(query, env, providers = searchProviders, researchQuestions = []) {
+  const queries = [...new Set([
+    ...searchQueries(query),
+    ...researchQuestions.slice(0, 2).map((question) => question.trim()).filter((question) => question.length >= 3),
+  ])].slice(0, 7);
   const searches = queries.flatMap((searchQuery) => [
     ['OpenAlex', providers.openAlex, searchQuery],
     ['Crossref', providers.crossref, searchQuery],

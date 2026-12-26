@@ -22,6 +22,8 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: AI_SETTINGS_ENCRYPTION_KEY
+        sync: false
       - key: OPENALEX_API_KEY
         sync: false
       - key: SERPAPI_API_KEY

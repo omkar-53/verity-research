@@ -12,7 +12,11 @@ Verity is a claim research assistant for exploring a question with scholarly pap
 4. Search the collected text with embeddings and regular text search. AI helps rank and review passages.
 5. Get a report with quotes, source links, evidence labels, and notes about gaps in the available research.
 
-The app stores reports in PostgreSQL. Gemini handles planning and evidence review in the hosted demo; API keys stay on the server. Its results are a starting point for reading—not a substitute for checking the papers yourself.
+The app stores reports in PostgreSQL. Workspaces can use the service default or connect a personal Gemini, OpenAI, Kimi, or OpenRouter API key for research planning and evidence review. Personal keys are encrypted on the server and never returned to the browser. Its results are a starting point for reading, so check the cited papers before relying on them.
+
+## Python research engine
+
+The optional FastAPI engine runs research stages through the existing Node worker. See the [setup guide](research_engine/README.md) and [engineering journal](research_engine/ENGINEERING_JOURNAL.md) for decisions and measured results.
 
 ## Run it locally
 
@@ -24,7 +28,7 @@ npm run setup
 docker compose up -d db
 ```
 
-Add your Gemini key to the private `.env` file as `GEMINI_API_KEY`, then start the app:
+Add your Gemini key to the private `.env` file as `GEMINI_API_KEY`. To let workspaces save personal provider keys, set `AI_SETTINGS_ENCRYPTION_KEY` to a random 32-byte value. Generate one with `openssl rand -hex 32`. Then start the app:
 
 ```sh
 npm run dev
@@ -46,6 +50,7 @@ The Playwright smoke tests check claim-form validation and the research-library 
 - Node.js and Express for the API and background research jobs
 - PostgreSQL with pgvector and full-text search for saved reports and passage retrieval
 - Gemini for research planning, passage review, and embeddings
+- Optional workspace API keys for Gemini, OpenAI, Kimi, or OpenRouter model generation
 - OpenAlex and Crossref for publication discovery; SerpApi can add Google Scholar results
 - Europe PMC, arXiv, open-access links, and optional Unpaywall for locating available paper text
 - Render and Neon for the hosted demo

@@ -1,0 +1,413 @@
+[
+  {
+    "claim": "Spaced practice improves long-term recall compared with cramming.",
+    "papers": 20,
+    "abstracts": 20,
+    "passages": 40,
+    "top_passages": [
+      {
+        "title": "Planning Education for Long-Term Retention: The Cognitive Science and Implementation of Retrieval Practice",
+        "text": "Educational systems are rarely designed for long-term retention of information. Strong evidence has emerged from cognitive psychology and applied education studies that repeated retrieval of information significantly improves retention compared to repeated studying. This effect likely emerges from the processes of memory consolidation and reconsolidation. Consolidation and reconsolidation are the means by which memories are organized into associational networks or schemas that are created and recreated as memories are formed and recalled. As educators implement retrieval practice, they should consider how various test formats lead to different degrees of schema activation. Repeated acts of retrieval provide opportunities for schemas to be updated and strengthened. Spacing of retrieval allows more consolidated schemas to be reactivated. Feedback provides metacognitive monitoring to ensure",
+        "source_id": "https://openalex.org/W2888571438"
+      },
+      {
+        "title": "A Trainable Spaced Repetition Model for Language Learning",
+        "text": "We present half-life regression (HLR), a novel model for spaced repetition practice with applications to second language acquisition.HLR combines psycholinguistic theory with modern machine learning techniques, indirectly estimating the \"halflife\" of a word or concept in a student's long-term memory. We use data from Duolingo -a popular online language learning application -to fit HLR models, reducing error by 45%+ compared to several baselines at predicting student recall rates.HLR model weights also shed light on which linguistic concepts are systematically challenging for second language learners. Finally, HLR was able to improve Duolingo daily student engagement by 12% in an operational user study.",
+        "source_id": "https://openalex.org/W2514897959"
+      },
+      {
+        "title": "THE ROLE OF SPACED REPETITION AND RETRIEVAL PRACTICE IN SUPPORTING LONG-TERM L2 VOCABULARY DEVELOPMENT",
+        "text": "This article explores how spaced repetition and retrieval practice contribute to long-term vocabulary growth in second language (L2) learning. Drawing on recent experimental studies and meta-analytic findings, the paper compares distributed learning strategies with traditional massed learning methods. The findings demonstrate that learners retain vocabulary more effectively when they revisit and actively recall words over spaced intervals rather than studying them intensively in a single session. In addition to improving retention, spaced retrieval practice supports more sustainable lexical development over time. The article also discusses how these strategies can be integrated into classroom teaching and digital learning environments.",
+        "source_id": "https://openalex.org/W7162950037"
+      },
+      {
+        "title": "Does splitting sleep improve long-term memory in chronically sleep deprived adolescents?",
+        "text": "Sleep aids the encoding and consolidation of declarative memories, but many adolescents do not obtain the recommended amount of sleep each night. After a normal night of sleep, there is abundant evidence that a daytime nap enhances the consolidation of material learned before sleep and also improves the encoding of new information upon waking. However, it remains unclear how learning is affected when sleep is split between nocturnal and daytime nap periods during a typical school week of restricted sleep. We compared long-term memory in 58 adolescents who underwent two simulated school weeks of suboptimal continuous (6.5 h nocturnal sleep opportunity) or split sleep (5 h nocturnal sleep +1.5 h daytime nap at 14:00). In the first week, participants encoded",
+        "source_id": "https://openalex.org/W2954817776"
+      },
+      {
+        "title": "The long-term memory benefits of a daytime nap compared with cramming",
+        "text": "Study Objectives: Daytime naps benefit long-term memory relative to taking a break and remaining awake. However, the use of naps as a practical way to improve learning has not been examined, in particular, how memory following a nap compares with spending the equivalent amount of time cramming. Methods: Young adults learned detailed factual knowledge in sessions that flanked 1 hr spent napping (n = 27), taking a break (n = 27), or cramming that information (n = 30). Recall was examined 30 min and 1 week after learning. Results: When tested 30 min after learning, cramming and napping led to significantly better memory than taking a break. After a week, napping maintained this significant advantage, but cramming did not. Conclusions:",
+        "source_id": "https://openalex.org/W2899272718"
+      }
+    ],
+    "sources": [
+      {
+        "id": "https://openalex.org/W2899272718",
+        "url": "https://doi.org/10.1093/sleep/zsy207",
+        "title": "The long-term memory benefits of a daytime nap compared with cramming"
+      },
+      {
+        "id": "https://openalex.org/W4409518978",
+        "url": "https://doi.org/10.70838/pemj.350604",
+        "title": "Effectiveness of Self-Paced Learning using Mnemonic Devices, Spaced Repetition, and Brain Training on Memory Recall of Senior High School STEM Students"
+      },
+      {
+        "id": "https://openalex.org/W2049428464",
+        "url": "https://doi.org/10.1037/0033-2909.132.3.354",
+        "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis."
+      },
+      {
+        "id": "https://openalex.org/W7162950037",
+        "url": "https://doi.org/10.66345/stj.v4i5/1.6122",
+        "title": "THE ROLE OF SPACED REPETITION AND RETRIEVAL PRACTICE IN SUPPORTING LONG-TERM L2 VOCABULARY DEVELOPMENT"
+      },
+      {
+        "id": "https://openalex.org/W2612572232",
+        "url": "https://www.jstage.jst.go.jp/article/arele/27/0/27_217/_pdf",
+        "title": "The Effects of Expanding and Equally-Spaced Retrieval Practice on Long-Term L2 Vocabulary Retention"
+      },
+      {
+        "id": "https://openalex.org/W7162806771",
+        "url": "https://doi.org/10.56726/irjmets77097",
+        "title": "Spaced Repetition Versus Cramming: Examination Performance Among The Third-Year Bachelor of Elementary Education Students"
+      },
+      {
+        "id": "https://openalex.org/W2888571438",
+        "url": "https://doi.org/10.1055/s-0038-1666983",
+        "title": "Planning Education for Long-Term Retention: The Cognitive Science and Implementation of Retrieval Practice"
+      },
+      {
+        "id": "https://openalex.org/W7165027374",
+        "url": "https://doi.org/10.3390/educsci16060962",
+        "title": "Systematic Review of the Effectiveness of Neurodidactic Spaced Learning Strategies in Long-Term Memory"
+      },
+      {
+        "id": "https://openalex.org/W7214432533",
+        "url": "https://doi.org/10.30525/978-9934-26-712-3-1-16",
+        "title": "IMPROVING LONG-TERM VOCABULARY RETENTION THROUGH FLASHCARDS AND SPACED REPETITION TECHNIQUES"
+      },
+      {
+        "id": "https://openalex.org/W2414004056",
+        "url": "https://doi.org/10.5665/sleep.6092",
+        "title": "Sleep Restriction Impairs Vocabulary Learning when Adolescents Cram for Exams: The Need for Sleep Study"
+      },
+      {
+        "id": "https://openalex.org/W2514897959",
+        "url": "https://doi.org/10.18653/v1/p16-1174",
+        "title": "A Trainable Spaced Repetition Model for Language Learning"
+      },
+      {
+        "id": "https://openalex.org/W4318755238",
+        "url": "https://doi.org/10.1007/s10433-023-00750-5",
+        "title": "Preservation of long-term memory in older adults using a spaced learning paradigm"
+      },
+      {
+        "id": "https://openalex.org/W4410351486",
+        "url": "https://doi.org/10.32614/cran.package.cramr",
+        "title": "cramR: Cram Method for Efficient Simultaneous Learning and Evaluation"
+      },
+      {
+        "id": "https://openalex.org/W7253039528",
+        "url": "https://doi.org/10.62991/ea1003595",
+        "title": "FROM CONCEPT TO CRAMMING: A TEMPORAL ANALYSIS OF RESOURCE-SPECIFIC ENGAGEMENT IN UNDERGRADUATE MATHEMATICS VIA LMS LOGS"
+      },
+      {
+        "id": "https://openalex.org/W4412054156",
+        "url": "https://doi.org/10.54079/jpmi.39.2.3486",
+        "title": "Cramming, Distraction, Time Management, and Procrastination among Medical Students: Impact on Final Exam Performance"
+      },
+      {
+        "id": "https://openalex.org/W4406924440",
+        "url": "https://doi.org/10.1093/bioinformatics/btaf038",
+        "title": "CRAmed: a conditional randomization test for high-dimensional mediation analysis in sparse microbiome data"
+      },
+      {
+        "id": "https://openalex.org/W3022505330",
+        "url": "https://doi.org/10.3389/fpsyg.2020.00811",
+        "title": "No Robust Effect of Distributed Practice on the Short- and Long-Term Retention of Mathematical Procedures"
+      },
+      {
+        "id": "https://openalex.org/W2954817776",
+        "url": "https://doi.org/10.1038/s41539-019-0047-z",
+        "title": "Does splitting sleep improve long-term memory in chronically sleep deprived adolescents?"
+      },
+      {
+        "id": "https://openalex.org/W7169548477",
+        "url": "https://doi.org/10.5281/zenodo.21406204",
+        "title": "Active Recall and Spaced Repetition -A Meta Analysis study"
+      },
+      {
+        "id": "https://openalex.org/W3042784388",
+        "url": "https://doi.org/10.1080/2331186x.2020.1792261",
+        "title": "The effects of spaced versus massed distribution instruction on EFL learners’ vocabulary recall and retention"
+      }
+    ],
+    "verdict": "NOT_EVALUATED",
+    "elapsed_ms": 1600
+  },
+  {
+    "claim": "Sleep deprivation impairs memory consolidation.",
+    "papers": 20,
+    "abstracts": 14,
+    "passages": 35,
+    "top_passages": [
+      {
+        "title": "Sleep deprivation-induced memory impairment: exploring potential interventions",
+        "text": "Sleep's crucial role in memory consolidation is well-established, with neuroimaging and sleep stage analysis revealing the intricate processes involved. Sleep deprivation significantly impairs memory performance and the ability to form new memories, highlighting the need for effective countermeasures. This article concludes that while sleep deprivation significantly impairs memory, the emerging insights into the gut-brain axis offer a promising frontier for developing novel interventions that can mitigate these effects. The review discusses various interventions, ranging from pharmaceutical compounds like donepezil, memantine, and tolcapone, to innovative physical therapy techniques such as transcranial magnetic stimulation (TMS), deep brain stimulation (DBS), and transcranial direct current stimulation (tDCS). Additionally, the emerging role of the gut-brain axis in sleep deprivation-induced memory impairment is examined, shedding light",
+        "source_id": "https://openalex.org/W4403170736"
+      },
+      {
+        "title": "Sleep deprivation‐induced impairment of memory consolidation is not mediated by glucocorticoid stress hormones",
+        "text": "The general consensus is that sleep promotes neuronal recovery and plasticity, whereas sleep deprivation (SD) impairs brain function, including cognitive processes. Indeed, a wealth of data has shown a negative impact of SD on learning and memory processes, particularly those that involve the hippocampus. The mechanisms underlying these negative effects of sleep loss are only partly understood, but a reoccurring question is whether they are in part caused by stress hormones that may be released during SD. The purpose of the present study is therefore to examine the role of glucocorticoid stress hormones in SD-induced memory impairment. Male C57BL/6J mice were trained in an object-location memory paradigm, followed by 6 hr of SD by mild stimulation. At the beginning of",
+        "source_id": "https://openalex.org/W2995205120"
+      },
+      {
+        "title": "Sleep Deprivation Selectively Impairs Memory Consolidation for Contextual Fear Conditioning",
+        "text": "from 0-5 h after training for this task impaired memory consolidation for contextual fear conditioning whereas sleep deprivation from 5-10 h after training had no effect. Sleep deprivation at either time point had no effect on cued fear conditioning, a hippocampus-independent task. Previous studies have determined that memory consolidation for fear conditioning is impaired when protein kinase A and protein synthesis inhibitors are administered at the same time as when sleep deprivation is effective, suggesting that sleep deprivation may act by modifying these molecular mechanisms of memory storage.",
+        "source_id": "https://openalex.org/W7135293462"
+      },
+      {
+        "title": "Sleep Deprivation Impairs Consolidation of Cued Fear Memory in Rats",
+        "text": "Post-learning sleep facilitates negative memory consolidation and also helps preserve it over several years. It is believed, therefore, that sleep deprivation may help prevent consolidation of fearful memory. Its effect, however, on consolidation of negative/frightening memories is not known. Cued fear-conditioning (CuFC) is a widely used model to understand the neural basis of negative memory associated with anxiety disorders. In this study, we first determined the suitable circadian timing for consolidation of CuFC memory and changes in sleep architecture after CuFC. Thereafter, we studied the effect of sleep deprivation on CuFC memory consolidation. Three sets of experiments were performed in male Wistar rat (n=51). In experiment-I, animals were conditioned to cued-fear by presenting ten tone-shock paired stimuli during lights-on (7",
+        "source_id": "https://openalex.org/W2009113928"
+      },
+      {
+        "title": "A brief period of sleep deprivation negatively impacts the acquisition, consolidation, and retrieval of object-location memories",
+        "text": "study, we therefore assessed in mice how sleep deprivation negatively impacts memory acquisition, consolidation, and retrieval, in the Object Location Memory task. Mice were sleep deprived for six hours at the beginning of the light phase using the gentle handling method, 1) directly preceding the learning trial (acquisition), 2) immediately after the learning trial (consolidation), or 3) directly preceding the test trial (retrieval). Memory was assessed at either a 24-h or 1-h interval. Using this approach, we show for the first time that six hours of sleep deprivation attenuates the acquisition, consolidation, and retrieval of object-location memories in mice.",
+        "source_id": "https://openalex.org/W3092583595"
+      }
+    ],
+    "sources": [
+      {
+        "id": "https://openalex.org/W7135293462",
+        "url": "https://doi.org/10.1101/lm.48803",
+        "title": "Sleep Deprivation Selectively Impairs Memory Consolidation for Contextual Fear Conditioning"
+      },
+      {
+        "id": "https://openalex.org/W2009113928",
+        "url": "https://doi.org/10.1371/journal.pone.0047042",
+        "title": "Sleep Deprivation Impairs Consolidation of Cued Fear Memory in Rats"
+      },
+      {
+        "id": "https://openalex.org/W3000029448",
+        "url": "https://doi.org/10.1016/j.nlm.2020.107165",
+        "title": "Sleep deprivation directly following eyeblink-conditioning impairs memory consolidation"
+      },
+      {
+        "id": "https://openalex.org/W1969952940",
+        "url": "https://doi.org/10.5665/sleep.3126",
+        "title": "Lithium Prevents REM Sleep Deprivation-Induced Impairments on Memory Consolidation"
+      },
+      {
+        "id": "https://openalex.org/W2995205120",
+        "url": "https://doi.org/10.1111/jsr.12972",
+        "title": "Sleep deprivation‐induced impairment of memory consolidation is not mediated by glucocorticoid stress hormones"
+      },
+      {
+        "id": "https://openalex.org/W2894639604",
+        "url": "https://doi.org/10.1093/sleep/zsy188",
+        "title": "Post-learning paradoxical sleep deprivation impairs reorganization of limbic and cortical networks associated with consolidation of remote contextual fear memory in mice"
+      },
+      {
+        "id": "https://openalex.org/W7171654413",
+        "url": "https://doi.org/10.1016/j.bbi.2026.106928",
+        "title": "IL-1β/IL-1R1 signaling mediates sleep deprivation-induced memory consolidation impairment and is a target for cognitive enhancement in male mice"
+      },
+      {
+        "id": "https://openalex.org/W2138560354",
+        "url": "https://doi.org/10.1016/j.nlm.2005.11.005",
+        "title": "Sleep deprivation impairs object recognition in mice"
+      },
+      {
+        "id": "https://openalex.org/W2924166171",
+        "url": "https://doi.org/10.1016/bs.pbr.2019.01.007",
+        "title": "The impact of sleep deprivation on declarative memory"
+      },
+      {
+        "id": "https://openalex.org/W27804922",
+        "url": "https://doi.org/10.1093/sleep/32.11.1417",
+        "title": "Sleep Deprivation Specifically Impairs Short-term Olfactory Memory in Drosophila"
+      },
+      {
+        "id": "https://openalex.org/W1979530444",
+        "url": "https://doi.org/10.1016/j.brainres.2004.05.032",
+        "title": "Sleep deprivation impairs spatial memory and decreases extracellular signal-regulated kinase phosphorylation in the hippocampus"
+      },
+      {
+        "id": "https://openalex.org/W5886163",
+        "url": "https://doi.org/10.1093/sleep/33.12.1669",
+        "title": "Effects of Sleep Deprivation on Memory in Mice: Role of State-Dependent Learning"
+      },
+      {
+        "id": "https://openalex.org/W2033136528",
+        "url": "https://doi.org/10.1016/j.nlm.2013.11.021",
+        "title": "Sleep deprivation during a specific 3-hour time window post-training impairs hippocampal synaptic plasticity and memory"
+      },
+      {
+        "id": "https://openalex.org/W2592564728",
+        "url": "https://doi.org/10.1016/j.conb.2017.02.005",
+        "title": "The tired hippocampus: the molecular impact of sleep deprivation on hippocampal function"
+      },
+      {
+        "id": "https://openalex.org/W2105005296",
+        "url": "https://doi.org/10.1371/journal.pone.0040298",
+        "title": "Effects of Daytime Food Intake on Memory Consolidation during Sleep or Sleep Deprivation"
+      },
+      {
+        "id": "https://openalex.org/W7244112358",
+        "url": "https://doi.org/10.5281/zenodo.24869414",
+        "title": "Sleep and Memory Dynamics: A Literature Review of Sleep-Dependent Memory Consolidation and Sleep Deprivation"
+      },
+      {
+        "id": "https://openalex.org/W3092583595",
+        "url": "https://doi.org/10.1016/j.nlm.2020.107326",
+        "title": "A brief period of sleep deprivation negatively impacts the acquisition, consolidation, and retrieval of object-location memories"
+      },
+      {
+        "id": "https://openalex.org/W2096076337",
+        "url": "https://doi.org/10.1073/pnas.0400237101",
+        "title": "Slow-wave sleep, acetylcholine, and memory consolidation"
+      },
+      {
+        "id": "https://openalex.org/W4403170736",
+        "url": "https://doi.org/10.3389/fpsyt.2024.1470976",
+        "title": "Sleep deprivation-induced memory impairment: exploring potential interventions"
+      },
+      {
+        "id": "https://openalex.org/W1514400881",
+        "url": "https://repository.upenn.edu/edissertations/543",
+        "title": "The Role of EPAC Signaling in Memory Consolidation and Sleep Deprivation"
+      }
+    ],
+    "verdict": "NOT_EVALUATED",
+    "elapsed_ms": 1131
+  },
+  {
+    "claim": "Larger neural network batch sizes always improve generalization.",
+    "papers": 20,
+    "abstracts": 20,
+    "passages": 42,
+    "top_passages": [
+      {
+        "title": "AdaBatch: Adaptive Batch Sizes for Training Deep Neural Networks",
+        "text": "Training deep neural networks with Stochastic Gradient Descent, or its variants, requires careful choice of both learning rate and batch size. While smaller batch sizes generally converge in fewer training epochs, larger batch sizes offer more parallelism and hence better computational efficiency. We have developed a new training approach that, rather than statically choosing a single batch size for all epochs, adaptively increases the batch size during the training process. Our method delivers the convergence rate of small batch sizes while achieving performance similar to large batch sizes. We analyse our approach using the standard AlexNet, ResNet, and VGG networks operating on the popular CIFAR-10, CIFAR-100, and ImageNet datasets. Our results demonstrate that learning with adaptive batch sizes can improve",
+        "source_id": "https://openalex.org/W2773689216"
+      },
+      {
+        "title": "Revisiting Small Batch Training for Deep Neural Networks",
+        "text": "Modern deep neural network training is typically based on mini-batch stochastic gradient optimization. While the use of large mini-batches increases the available computational parallelism, small batch training has been shown to provide improved generalization performance and allows a significantly smaller memory footprint, which might also be exploited to improve machine throughput. In this paper, we review common assumptions on learning rate scaling and training duration, as a basis for an experimental comparison of test performance for different mini-batch sizes. We adopt a learning rate that corresponds to a constant average weight update per gradient calculation (i.e., per unit cost of computation), and point out that this results in a variance of the weight updates that increases linearly with the mini-batch",
+        "source_id": "https://openalex.org/W2799042347"
+      },
+      {
+        "title": "SizeShiftReg: a Regularization Method for Improving Size-Generalization in Graph Neural Networks",
+        "text": "designed after the explicit definition of the generative process of the data, leaving open the question of how to improve the performance of generic GNN models in general settings. On the other hand, the second strategy can be applied to any GNN, but requires access to information that is not always easy to obtain. In this work we consider the scenario in which we only have access to the training data, and we propose a regularization strategy that can be applied to any GNN to improve its generalization capabilities from smaller to larger graphs without requiring access to the test data. Our regularization is based on the idea of simulating a shift in the size of the training graphs using",
+        "source_id": "https://openalex.org/W4286233743"
+      },
+      {
+        "title": "High-dimensional dynamics of generalization error in neural networks",
+        "text": "We perform an analysis of the average generalization dynamics of large neural networks trained using gradient descent. We study the practically-relevant \"high-dimensional\" regime where the number of free parameters in the network is on the order of or even larger than the number of examples in the dataset. Using random matrix theory and exact solutions in linear models, we derive the generalization error and training error dynamics of learning and analyze how they depend on the dimensionality of data and signal to noise ratio of the learning problem. We find that the dynamics of gradient descent learning naturally protect against overtraining and overfitting in large networks. Overtraining is worst at intermediate network sizes, when the effective number of free parameters",
+        "source_id": "https://openalex.org/W2763894180"
+      },
+      {
+        "title": "Batch normalized recurrent neural networks",
+        "text": "Recurrent Neural Networks (RNNs) are powerful models for sequential data that have the potential to learn long-term dependencies. However, they are computationally expensive to train and difficult to parallelize. Recent work has shown that normalizing intermediate representations of neural networks can significantly improve convergence rates in feed-forward neural networks [1]. In particular, batch normalization, which uses mini-batch statistics to standardize features, was shown to significantly reduce training time. In this paper, we investigate how batch normalization can be applied to RNNs. We show for both a speech recognition task and language modeling that the way we apply batch normalization leads to a faster convergence of the training criterion but doesn't seem to improve the generalization performance.",
+        "source_id": "https://openalex.org/W2243290847"
+      }
+    ],
+    "sources": [
+      {
+        "id": "https://openalex.org/W2799042347",
+        "url": "http://arxiv.org/abs/1804.07612",
+        "title": "Revisiting Small Batch Training for Deep Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2243290847",
+        "url": "https://doi.org/10.1109/icassp.2016.7472159",
+        "title": "Batch normalized recurrent neural networks"
+      },
+      {
+        "id": "https://openalex.org/W4405906994",
+        "url": "https://doi.org/10.1109/tai.2024.3523252",
+        "title": "Revisiting LARS for Large Batch Training Generalization of Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2773689216",
+        "url": "http://arxiv.org/abs/1712.02029",
+        "title": "AdaBatch: Adaptive Batch Sizes for Training Deep Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W1525827038",
+        "url": "http://hdl.handle.net/1903/809",
+        "title": "What Size Neural Network Gives Optimal Generalization? Convergence Properties of Backpropagation"
+      },
+      {
+        "id": "https://openalex.org/W2786622092",
+        "url": "http://arxiv.org/abs/1802.08760",
+        "title": "Sensitivity and Generalization in Neural Networks: an Empirical Study"
+      },
+      {
+        "id": "https://openalex.org/W7133184399",
+        "url": "https://doi.org/10.52202/068431-2310",
+        "title": "SizeShiftReg: A Regularization Method for Improving Size-Generalization in Graph Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2763894180",
+        "url": "https://doi.org/10.1016/j.neunet.2020.08.022",
+        "title": "High-dimensional dynamics of generalization error in neural networks"
+      },
+      {
+        "id": "https://openalex.org/W3034175346",
+        "url": "https://doi.org/10.1109/cvpr42600.2020.00871",
+        "title": "High-Frequency Component Helps Explain the Generalization of Convolutional Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2951293229",
+        "url": "https://openreview.net/forum?id=H1enKkrFDB",
+        "title": "Stable Rank Normalization for Improved Generalization in Neural Networks and GANs"
+      },
+      {
+        "id": "https://openalex.org/W2998314487",
+        "url": "https://proceedings.mlr.press/v119/xiao20b.html",
+        "title": "Disentangling Trainability and Generalization in Deep Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2795247881",
+        "url": "http://arxiv.org/abs/1803.09820",
+        "title": "A disciplined approach to neural network hyper-parameters: Part 1 -- learning rate, batch size, momentum, and weight decay"
+      },
+      {
+        "id": "https://openalex.org/W2900103278",
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2019/hash/62dad6e273d32235ae02b7d321578ee8-Abstract.html",
+        "title": "Learning and Generalization in Overparameterized Neural Networks, Going Beyond Two Layers"
+      },
+      {
+        "id": "https://openalex.org/W4286233743",
+        "url": "http://arxiv.org/abs/2207.07888",
+        "title": "SizeShiftReg: a Regularization Method for Improving Size-Generalization in Graph Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W4382318050",
+        "url": "https://doi.org/10.1609/aaai.v37i9.26239",
+        "title": "Adversarial Weight Perturbation Improves Generalization in Graph Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W3126219352",
+        "url": "https://doi.org/10.1007/s10994-023-06324-x",
+        "title": "Domain adversarial neural networks for domain generalization: when it works and how to improve"
+      },
+      {
+        "id": "https://openalex.org/W2964358045",
+        "url": "https://doi.org/10.3389/fbioe.2019.00198",
+        "title": "Staining Invariant Features for Improving Generalization of Deep Convolutional Neural Networks in Computational Pathology"
+      },
+      {
+        "id": "https://openalex.org/W3015606043",
+        "url": "https://doi.org/10.1109/tpami.2021.3079209",
+        "title": "Meta-Learning in Neural Networks: A Survey"
+      },
+      {
+        "id": "https://openalex.org/W3037179286",
+        "url": "https://doi.org/10.65109/rtpw2660",
+        "title": "Improving Performance in Reinforcement Learning by Breaking Generalization in Neural Networks"
+      },
+      {
+        "id": "https://openalex.org/W2906643110",
+        "url": "http://arxiv.org/abs/1902.03984",
+        "title": "Improving Generalization and Stability of Generative Adversarial Networks"
+      }
+    ],
+    "verdict": "NOT_EVALUATED",
+    "elapsed_ms": 1427
+  }
+]

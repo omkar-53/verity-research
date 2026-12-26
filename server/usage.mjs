@@ -5,8 +5,10 @@ const rate = (value) => {
 };
 
 export function modelUsage(env, provider, model, inputTokens, outputTokens, thinkingTokens = 0) {
-  const inputRate = rate(env.GEMINI_INPUT_USD_PER_MTOK);
-  const outputRate = rate(env.GEMINI_OUTPUT_USD_PER_MTOK);
+  const inputRate = rate(provider === 'Gemini' ? env.GEMINI_INPUT_USD_PER_MTOK
+    : provider === 'OpenAI-compatible' ? env.OPENAI_COMPATIBLE_INPUT_USD_PER_MTOK : '0');
+  const outputRate = rate(provider === 'Gemini' ? env.GEMINI_OUTPUT_USD_PER_MTOK
+    : provider === 'OpenAI-compatible' ? env.OPENAI_COMPATIBLE_OUTPUT_USD_PER_MTOK : '0');
   const estimatedUsd = provider === 'Ollama' ? 0 : inputRate === null || outputRate === null
     ? null
     : (inputTokens * inputRate + (outputTokens + thinkingTokens) * outputRate) / 1_000_000;
