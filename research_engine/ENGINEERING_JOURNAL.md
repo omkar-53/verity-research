@@ -164,3 +164,7 @@ Python model calls use a 90-second socket timeout and share a five-minute genera
 For a release smoke test, check `/api/health`, register or sign in, submit a claim, and confirm its final status and citations after refreshing. Check an investigation with no source text and a retry after a provider failure. For local verification run `npm test`, `npm run build`, `node scripts/check-python-bridge.mjs`, and the Python test suite. The bridge check uses a local service and makes no model calls.
 
 Local release checks passed with 36 Node tests and 12 Python tests, a production frontend build, and the Node-to-FastAPI bridge. A disposable pgvector PostgreSQL container also passed registration, queue processing through FastAPI, persistence of an insufficient-evidence report, and cross-session access isolation. The smoke test used an attachment with no readable text and made no provider calls. Hosted deployment verification is separate.
+
+## Render release verification
+
+Release `cd32d69` made Python the default on the Oregon Render service. The public health endpoint returned `researchEngine: python`. The live spaced-practice investigation `183f2b6c-444b-4c93-8729-3c8d84708831` completed in 19 seconds. The report stored 37 sources, 33 abstracts, 40 reviewed passages, and four checked findings. It returned a supported verdict and disclosed abstract coverage limits. This is one production workflow check. The paired Node/Python accuracy comparison produced no reliable ranking before it was stopped.

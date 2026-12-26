@@ -42,7 +42,7 @@ For Docker Compose, the optional `python` profile builds the engine. Set a rando
 docker compose --profile python --profile app up --build
 ```
 
-The Python container has no published host port. Hosted deployment requires a separate private service and matching environment settings. Existing deployments keep using Node until configured.
+The Python container has no published host port. This option lets Node use a separately managed Python service. The Render Docker image also supports running both processes in one container.
 
 ## Render deployment
 
