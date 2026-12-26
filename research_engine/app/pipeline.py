@@ -87,18 +87,27 @@ def run_research(plan, uploads=(), settings=None, openalex_key="", model=None, s
     by_id = {p["id"]: p for p in ranked}
     evidence = []
     proposed = 0
-    # Small batches keep source context and model responses manageable.
-    for start in range(0, len(ranked), 5):
-        batch = ranked[start:start + 5]
-        findings = client.extract(claim, batch)
-        if not isinstance(findings, list):
-            raise RuntimeError("The model returned invalid findings.")
-        proposed += len(findings)
-        review_candidates = [f for f in findings if isinstance(f, dict) and validate_finding(f, by_id)
-                      and f["passage_id"] in {p["id"] for p in batch}]
-        if not review_candidates:
-            continue
-        accepted = client.review(claim, [{**f, "index": i} for i, f in enumerate(review_candidates)])
+    reviewed_passages = 0
+    # Preserve source coverage and completed findings on provider failures.
+    for start in range(0, len(ranked), 10):
+        batch = ranked[start:start + 10]
+        try:
+            findings = client.extract(claim, batch)
+            if not isinstance(findings, list):
+                raise ValueError("Invalid model findings")
+            proposed += len(findings)
+            batch_ids = {p["id"] for p in batch}
+            review_candidates = [
+                f for f in findings if isinstance(f, dict)
+                and validate_finding(f, by_id) and f["passage_id"] in batch_ids
+            ]
+            accepted = client.review(claim, [{**f, "index": i} for i, f in enumerate(review_candidates)]) if review_candidates else []
+            if not isinstance(accepted, list):
+                raise ValueError("Invalid model review")
+        except (RuntimeError, ValueError, TypeError, KeyError, IndexError):
+            warnings.append("Evidence review ended early because the model did not complete. The collected sources and any checked findings are available.")
+            break
+        reviewed_passages += len(batch)
         for index in set(i for i in accepted if type(i) is int and 0 <= i < len(review_candidates)):
             finding = review_candidates[index]
             passage = by_id[finding["passage_id"]]
@@ -119,7 +128,9 @@ def run_research(plan, uploads=(), settings=None, openalex_key="", model=None, s
     if any(s.get("access") == "abstract" for s in sources):
         warnings.append("Some findings use abstracts. Consult the full publications for context.")
     summary = summarize(evidence)
-    public_sources = [{k: v for k, v in s.items() if k != "sections"} for s in sources]
+    screened_ids = {source["id"] for source in screened}
+    ordered_sources = screened + [source for source in sources if source["id"] not in screened_ids]
+    public_sources = [{k: v for k, v in source.items() if k != "sections"} for source in ordered_sources]
     return {
         "sources": public_sources, "evidence": evidence, "summary": summary, "warnings": warnings,
         "analysis": {
@@ -135,7 +146,8 @@ def run_research(plan, uploads=(), settings=None, openalex_key="", model=None, s
             "metadataOnlySources": sum(s.get("access") == "metadata" for s in sources),
             "passagesBeforeCap": len(passages), "passagesAfterCap": len(passages),
             "candidates": len(candidates), "ranking": "hybrid" if vectors else "lexical",
-            "retrieved": list(range(1, len(ranked) + 1)),
+            "retrieved": list(range(1, len(ranked) + 1)), "reviewedPassages": reviewed_passages,
+            "discoveredSources": len(sources),
             "proposed": proposed, "verified": len(evidence),
             "elapsedMs": round((time.monotonic() - started) * 1000),
             "calls": len(client.usage), "inputTokens": sum(u["inputTokens"] for u in client.usage),

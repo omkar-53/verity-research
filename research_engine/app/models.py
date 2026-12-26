@@ -20,7 +20,7 @@ class ModelClient:
         self.model = settings.get("model") or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.key = settings.get("apiKey") or (os.getenv("GEMINI_API_KEY", "") if self.provider == "gemini" else "")
         self.usage = []
-        self.deadline = time.monotonic() + 300
+        self.deadline = time.monotonic() + 150
 
     def generate(self, instruction, data):
         if not self.key:
@@ -49,7 +49,7 @@ class ModelClient:
             raise ProviderTimeout("Model request budget exhausted")
         response = read_json(Request(url, data=json.dumps(body).encode(),
                                      headers=headers, method="POST"),
-                             timeout=min(90, remaining), retry=False)
+                             timeout=min(65, remaining), retry=False)
         if self.provider == "gemini":
             parts = response["candidates"][0]["content"]["parts"]
             output = "".join(p.get("text", "") for p in parts if not p.get("thought"))

@@ -66,7 +66,7 @@ def plan(request: PlanRequest, authorization: str | None = Header(default=None))
         from app.models import ModelClient
         from app.claim import prepare_claim
         claim = prepare_claim(request.claim)
-        if not request.settings:
+        if not request.settings or os.getenv("ENGINE_MODEL_PLANNING") == "off":
             return plan_claim(claim)
         client = ModelClient(request.settings.model_dump())
         result = client.plan(claim)

@@ -172,7 +172,7 @@ export async function createService(env) {
   app.get('/health', async (_req, res) => {
     try {
       await db.query('SELECT 1');
-      res.json({ status: 'ready' });
+      res.json({ status: 'ready', researchEngine: pythonEnabled(env) ? 'python' : 'node' });
     } catch {
       res.status(503).json({ status: 'unavailable' });
     }

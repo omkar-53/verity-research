@@ -43,3 +43,9 @@ docker compose --profile python --profile app up --build
 ```
 
 The Python container has no published host port. Hosted deployment requires a separate private service and matching environment settings. Existing deployments keep using Node until configured.
+
+## Render deployment
+
+The root Docker image runs the Python engine on loopback alongside the Node web server. Node generates the internal service token at startup. The existing Render service and database configuration are sufficient. Its public `/api/health` reports the active engine. Set `VERITY_RESEARCH_ENGINE=node` on Render and redeploy to fall back to the Node pipeline.
+
+The bundled service uses local claim planning by default. It keeps discovered papers and any checked findings when the model cannot complete evidence review. Reports include a warning for incomplete review.

@@ -43,6 +43,17 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report["evidence"], [])
         self.assertEqual(report["analysis"]["verdict"], "INSUFFICIENT_EVIDENCE")
 
+    @patch("app.pipeline.search_papers")
+    def test_model_failure_preserves_collected_sources(self, search):
+        search.return_value = [{"id": "W1", "title": "Sleep", "access": "abstract",
+                                "abstract": "Sleep loss impaired recall in the study."}]
+        model = FakeModel()
+        with patch.object(model, "extract", side_effect=RuntimeError("Provider unavailable")):
+            report = run_research(plan_claim("Sleep loss impairs recall"), model=model)
+        self.assertEqual(len(report["sources"]), 1)
+        self.assertEqual(report["analysis"]["verdict"], "INSUFFICIENT_EVIDENCE")
+        self.assertTrue(any("ended early" in warning for warning in report["warnings"]))
+
     def test_private_web_addresses_are_rejected(self):
         with self.assertRaises(ValueError):
             public_address("https://127.0.0.1/private")
